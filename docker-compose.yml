@@ -1,11 +1,12 @@
+# Local demo / evaluation stack.
+# Default passwords and JWT_SECRET below are for LOCAL DEMO USE ONLY — override via .env for any non-local environment.
 services:
   erp-sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: erp-sqlserver
     restart: unless-stopped
     environment:
       - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD must be set in .env}
+      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:-ErpLocal@Pass2026!}
       - MSSQL_PID=Developer
     networks:
       - erp-network
@@ -20,11 +21,10 @@ services:
 
   erp-redis:
     image: redis:7-alpine
-    container_name: erp-redis
     restart: unless-stopped
-    command: [ "redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}" ]
+    command: [ "redis-server", "--requirepass", "${REDIS_PASSWORD:-ErpRedis@Pass2026!}" ]
     environment:
-      - REDIS_PASSWORD=${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-ErpRedis@Pass2026!}
     networks:
       - erp-network
     volumes:
@@ -43,17 +43,16 @@ services:
       args:
         BUILD_CONFIGURATION: ${BUILD_CONFIGURATION:-Release}
     image: erp-backend:latest
-    container_name: erp-backend-container
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "${BACKEND_PORT:-8080}:8080"
     environment:
-      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
       - ASPNETCORE_HTTP_PORTS=8080
       - Database__AutoMigrate=${DATABASE_AUTO_MIGRATE:-false}
-      - ConnectionStrings__DefaultConnection=Server=erp-sqlserver,1433;Database=ERPDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD must be set in .env};TrustServerCertificate=True;
-      - ConnectionStrings__RedisConnection=erp-redis:6379,password=${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
-      - Jwt__Secret=${JWT_SECRET:?JWT_SECRET must be set (minimum 32 characters) in .env}
+      - ConnectionStrings__DefaultConnection=Server=erp-sqlserver,1433;Database=ERPDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-ErpLocal@Pass2026!};TrustServerCertificate=True;
+      - ConnectionStrings__RedisConnection=erp-redis:6379,password=${REDIS_PASSWORD:-ErpRedis@Pass2026!}
+      - Jwt__Secret=${JWT_SECRET:-LocalDev_Erp_Jwt_Signing_Key_At_Least_32_Chars_2026!}
       - Jwt__Issuer=${JWT_ISSUER:-ERP.Api}
       - Jwt__Audience=${JWT_AUDIENCE:-ERP.Client}
       - Jwt__ExpiryMinutes=${JWT_EXPIRY_MINUTES:-15}
@@ -72,10 +71,9 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     image: erp-frontend:latest
-    container_name: erp-frontend-container
     restart: unless-stopped
     ports:
-      - "4200:80"
+      - "${FRONTEND_PORT:-4200}:80"
     depends_on:
       - erp-backend
     networks:
@@ -83,7 +81,6 @@ services:
 
 networks:
   erp-network:
-    name: erp-network
 
 volumes:
   mssql_data:
