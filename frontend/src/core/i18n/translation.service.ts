@@ -1,5 +1,4 @@
 import { Injectable, inject, signal, computed, DOCUMENT } from '@angular/core';
-import { DateAdapter } from '@angular/material/core';
 import { APP_CONFIG } from '@core/config/app-config.token';
 import enTranslations from '../../assets/i18n/en.json';
 import arTranslations from '../../assets/i18n/ar.json';
@@ -16,12 +15,11 @@ export const LANGUAGE_STORAGE_KEY = 'erp_lang';
 export class TranslationService {
   private readonly document = inject(DOCUMENT);
   private readonly config = inject(APP_CONFIG, { optional: true });
-  private readonly dateAdapter = inject(DateAdapter, { optional: true });
 
-  private readonly dictionaries = signal<Record<SupportedLanguage, TranslationDictionary>>({
+  private readonly dictionaries: Record<SupportedLanguage, TranslationDictionary> = {
     en: enTranslations as TranslationDictionary,
     ar: arTranslations as TranslationDictionary
-  });
+  };
 
   readonly currentLang = signal<SupportedLanguage>(this.resolveInitialLanguage());
   readonly dir = computed<LanguageDirection>(() => (this.currentLang() === 'ar' ? 'rtl' : 'ltr'));
@@ -70,20 +68,12 @@ export class TranslationService {
     this.setLanguage(next);
   }
 
-  setTranslations(lang: SupportedLanguage, dictionary: TranslationDictionary): void {
-    this.dictionaries.update(current => ({
-      ...current,
-      [lang]: dictionary
-    }));
-  }
-
   translate(key: string, params?: Record<string, string | number>): string {
     if (!key) return '';
 
     const lang = this.currentLang();
-    const allDictionaries = this.dictionaries();
-    const activeDict = allDictionaries[lang];
-    const fallbackDict = allDictionaries.en;
+    const activeDict = this.dictionaries[lang];
+    const fallbackDict = this.dictionaries.en;
 
     let rawValue = this.resolvePath(activeDict, key);
     if (rawValue === undefined && lang !== 'en') {
@@ -102,10 +92,6 @@ export class TranslationService {
       const val = params[paramKey];
       return val !== undefined && val !== null ? String(val) : '';
     });
-  }
-
-  t(key: string, params?: Record<string, string | number>): string {
-    return this.translate(key, params);
   }
 
   translateStatus(status: string | null | undefined): string {
@@ -154,10 +140,6 @@ export class TranslationService {
     const bodyElement = this.document?.body;
     if (bodyElement) {
       bodyElement.setAttribute('dir', dir);
-    }
-
-    if (this.dateAdapter) {
-      this.dateAdapter.setLocale(lang === 'ar' ? 'ar-EG' : 'en-US');
     }
   }
 }

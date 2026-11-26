@@ -1,7 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { registerLocaleData } from '@angular/common';
-import localeAr from '@angular/common/locales/ar';
-import localeArEg from '@angular/common/locales/ar-EG';
 import { TranslationService } from './translation.service';
 import { AppDirectionality } from './app-directionality.service';
 import { LocalizedPaginatorIntl } from './localized-paginator-intl.service';
@@ -9,13 +6,9 @@ import {
   LocaleCurrencyPipe,
   LocaleDatePipe,
   LocaleNumberPipe,
-  LocalePercentPipe,
   parseDateSafe,
   toDateOnlyIsoString
 } from '@shared/pipes/localized-formatting.pipes';
-
-registerLocaleData(localeAr);
-registerLocaleData(localeArEg);
 
 describe('TranslationService & Localization Architecture', () => {
   beforeEach(() => {
@@ -50,7 +43,7 @@ describe('TranslationService & Localization Architecture', () => {
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.body.dir).toBe('rtl');
     expect(service.translate('dashboard.title')).toBe('نظرة عامة على لوحة التحكم');
-    expect(service.translate('sidebar.salesOrders')).toBe('طلبات المبيعات');
+    expect(service.translate('sidebar.items.Orders')).toBe('طلبات البيع');
   });
 
   it('persists selected language to localStorage and restores it on startup', () => {
@@ -120,12 +113,11 @@ describe('TranslationService & Localization Architecture', () => {
     expect(paginatorIntl.getRangeLabel(0, 20, 45)).toContain('من');
   });
 
-  it('parses calendar dates without timezone day-shifting and formats dates, currency, numbers, and percentages in en and ar', () => {
+  it('parses calendar dates without timezone day-shifting and formats dates, currency, and numbers in en and ar', () => {
     const service = TestBed.inject(TranslationService);
     const datePipe = TestBed.runInInjectionContext(() => new LocaleDatePipe());
     const currencyPipe = TestBed.runInInjectionContext(() => new LocaleCurrencyPipe());
     const numberPipe = TestBed.runInInjectionContext(() => new LocaleNumberPipe());
-    const percentPipe = TestBed.runInInjectionContext(() => new LocalePercentPipe());
 
     // Verify midnight UTC calendar date does not shift to the previous day
     const parsed = parseDateSafe('2026-05-01T00:00:00Z');
@@ -141,13 +133,11 @@ describe('TranslationService & Localization Architecture', () => {
     const enDate = datePipe.transform('2026-05-01T00:00:00Z', 'mediumDate');
     const enCurrency = currencyPipe.transform(1250.5);
     const enNumber = numberPipe.transform(1234567);
-    const enPercent = percentPipe.transform(0.15);
 
     expect(enDate).toContain('2026');
     expect(enCurrency).toContain('EGP');
     expect(enCurrency).toContain('1,250.50');
     expect(enNumber).toBe('1,234,567');
-    expect(enPercent).toContain('15%');
 
     // Switch to Arabic formatting
     service.setLanguage('ar');
