@@ -325,4 +325,54 @@ public class OrderTests
         // Assert
         act.Should().Throw<DomainException>().WithMessage("*Order is already cancelled*");
     }
+
+    // -----------------------------------------------------------------------
+    // UpdateShippingAddress & EnsureCanBeDeleted
+    // -----------------------------------------------------------------------
+
+    [Fact]
+    public void UpdateShippingAddress_WhenPending_TrimsAndUpdatesAddress()
+    {
+        var order = new Order(1, PaymentMethod.Cash, "123 Main St");
+
+        order.UpdateShippingAddress("  789 New Blvd  ");
+
+        order.ShippingAddress.Should().Be("789 New Blvd");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void UpdateShippingAddress_WithEmptyAddress_ThrowsDomainException(string invalidAddress)
+    {
+        var order = new Order(1, PaymentMethod.Cash, "123 Main St");
+
+        var act = () => order.UpdateShippingAddress(invalidAddress);
+
+        act.Should().Throw<DomainException>().WithMessage("*Shipping address is required*");
+    }
+
+    [Fact]
+    public void UpdateShippingAddress_WhenNotPending_ThrowsDomainException()
+    {
+        var order = new Order(1, PaymentMethod.Cash, "123 Main St");
+        order.AddLine(1, 1, 20m);
+        order.Ship();
+
+        var act = () => order.UpdateShippingAddress("456 Other St");
+
+        act.Should().Throw<DomainException>().WithMessage("*Only pending orders can be modified*");
+    }
+
+    [Fact]
+    public void EnsureCanBeDeleted_WhenNotPending_ThrowsDomainException()
+    {
+        var order = new Order(1, PaymentMethod.Cash, "123 Main St");
+        order.AddLine(1, 1, 20m);
+        order.Ship();
+
+        var act = () => order.EnsureCanBeDeleted();
+
+        act.Should().Throw<DomainException>().WithMessage("*Only pending orders can be deleted*");
+    }
 }

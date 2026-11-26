@@ -26,64 +26,17 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ERP.Api.Tests;
 
-public sealed class SpyEmailSender : IEmailSender
+public sealed class SelfServiceAuthIntegrationTests : IClassFixture<IntegrationTestWebApplicationFactory>
 {
-    public ConcurrentQueue<(string To, string Subject, string Body)> Messages { get; } = new();
+    private readonly IntegrationTestWebApplicationFactory _factory;
 
-    public Task SendAsync(string toEmail, string subject, string body, CancellationToken cancellationToken = default)
-    {
-        Messages.Enqueue((toEmail, subject, body));
-        return Task.CompletedTask;
-    }
-}
-
-public sealed class SelfServiceWebApplicationFactory : WebApplicationFactory<Program>
-{
-    public SpyEmailSender EmailSpy { get; } = new();
-
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        builder.ConfigureAppConfiguration((_, config) =>
-        {
-            config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:RedisConnection"] = ""
-            });
-        });
-
-        builder.ConfigureTestServices(services =>
-        {
-            services.RemoveAll<IEmailSender>();
-            services.AddSingleton<IEmailSender>(EmailSpy);
-        });
-    }
-}
-
-public sealed class SelfServiceAuthIntegrationTests : IClassFixture<SelfServiceWebApplicationFactory>
-{
-    private readonly SelfServiceWebApplicationFactory _factory;
-
-    public SelfServiceAuthIntegrationTests(SelfServiceWebApplicationFactory factory)
+    public SelfServiceAuthIntegrationTests(IntegrationTestWebApplicationFactory factory)
     {
         _factory = factory;
     }
 
-    private async Task<HttpClient> CreateAdminClientAsync(string forwardedIp)
-    {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Forwarded-For", forwardedIp);
-
-        var loginResponse = await client.PostAsJsonAsync("/api/auth/login", new
-        {
-            Email = "admin@erpco.com",
-            Password = "Admin123456"
-        });
-        Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
-
-        var (auth, _, _) = await AuthCookieTestHelper.ReadAuthResponseAsync(loginResponse);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.AccessToken);
-        return client;
-    }
+    private Task<HttpClient> CreateAdminClientAsync(string forwardedIp)
+        => AuthCookieTestHelper.CreateAuthenticatedClientAsync(_factory, forwardedIp: forwardedIp);
 
     private static async Task<(int UserId, string Email)> CreateTempUserAsync(HttpClient adminClient, int roleId, string password)
     {

@@ -148,4 +148,80 @@ describe('AuthService token refresh & session lifecycle', () => {
     expect(service.token()).toBeNull();
     expect(routerMock.navigate).toHaveBeenCalledWith(['/auth/login']);
   });
+
+  it('initializeSession() recovers session silently when refresh cookie is valid and degrades gracefully on 401', () => {
+    let completed = false;
+    service.initializeSession().subscribe(() => {
+      completed = true;
+    });
+
+    const req = httpMock.expectOne('/api/auth/refresh');
+    req.flush({
+      accessToken: 'startup-jwt',
+      user: sampleProfile
+    });
+
+    expect(completed).toBe(true);
+    expect(service.isAuthenticated()).toBe(true);
+    expect(service.token()).toBe('startup-jwt');
+
+    // When startup refresh fails with 401, initializeSession still completes cleanly without throwing
+    let failedCompleted = false;
+    service.initializeSession().subscribe(() => {
+      failedCompleted = true;
+    });
+
+    const failReq = httpMock.expectOne('/api/auth/refresh');
+    failReq.flush({ title: 'Unauthorized', status: 401 }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(failedCompleted).toBe(true);
+  });
+
+  it('evaluates hasPermission() and hasAnyPermission() with Administrator bypass and granular permission matching', () => {
+    expect(service.hasPermission('Orders.Write')).toBe(false);
+    expect(service.hasAnyPermission(['Orders.Write'])).toBe(false);
+
+    // Non-admin user with specific permissions
+    service.setSession(
+      {
+        id: '10',
+        email: 'sales@erpco.com',
+        firstName: 'Sara',
+        lastName: 'Ibrahim',
+        fullName: 'Sara Ibrahim',
+        role: 'Sales',
+        roles: ['Sales'],
+        permissions: ['Orders.Read', 'Orders.Write'],
+        isActive: true
+      },
+      'sales-jwt'
+    );
+
+    expect(service.hasRole('Sales')).toBe(true);
+    expect(service.hasRole('Administrator')).toBe(false);
+    expect(service.hasPermission('Orders.Write')).toBe(true);
+    expect(service.hasPermission('Users.Delete')).toBe(false);
+    expect(service.hasAnyPermission(['Users.Delete', 'Orders.Read'])).toBe(true);
+    expect(service.hasAnyPermission(['Users.Delete', 'Roles.Write'])).toBe(false);
+    expect(service.hasAnyPermission([])).toBe(true);
+
+    // Administrator bypasses individual permission checks
+    service.setSession(
+      {
+        id: '1',
+        email: 'admin@erpco.com',
+        firstName: 'Admin',
+        lastName: 'User',
+        fullName: 'Admin User',
+        role: 'Administrator',
+        roles: ['Administrator'],
+        permissions: [],
+        isActive: true
+      },
+      'admin-jwt'
+    );
+
+    expect(service.hasPermission('Any.Permission')).toBe(true);
+    expect(service.hasAnyPermission(['Users.Delete', 'Roles.Write'])).toBe(true);
+  });
 });

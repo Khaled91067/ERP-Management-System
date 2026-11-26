@@ -17,6 +17,7 @@ using ERP.Application.Features.Authentication.Commands;
 using ERP.Application.Features.Authentication.Commands.Handlers;
 using ERP.Application.Features.Authentication.DTOs;
 using ERP.Domain.Identity.Users;
+using ERP.Domain.Tests.TestDoubles;
 
 using FluentAssertions;
 
@@ -182,52 +183,5 @@ public class RefreshTokenCommandHandlerTests
 
         public Task<int> ResetPasswordAsync(string email, string token, string newPassword, CancellationToken cancellationToken = default)
             => Task.FromResult(userId);
-    }
-
-    private sealed class FakeCurrentUserService(string? userId) : ICurrentUserService
-    {
-        public string? UserId => userId;
-        public string? UserName => "user@erpco.com";
-        public bool IsInRole(string role) => false;
-        public IReadOnlyCollection<string> Permissions => Array.Empty<string>();
-    }
-
-    private sealed class InMemoryRefreshTokenRepository : IRefreshTokenRepository
-    {
-        public List<RefreshToken> Tokens { get; } = [];
-
-        public Task<RefreshToken?> GetByTokenHashAsync(string tokenHash, CancellationToken cancellationToken)
-            => Task.FromResult(Tokens.FirstOrDefault(t => t.TokenHash == tokenHash));
-
-        public Task AddAsync(RefreshToken refreshToken, CancellationToken cancellationToken)
-        {
-            Tokens.Add(refreshToken);
-            return Task.CompletedTask;
-        }
-
-        public Task RevokeAllForUsersAsync(IEnumerable<int> userIds, CancellationToken cancellationToken)
-        {
-            var ids = userIds.ToHashSet();
-            foreach (var token in Tokens.Where(t => ids.Contains(t.UserId) && t.RevokedAt == null))
-                token.Revoke();
-            return Task.CompletedTask;
-        }
-
-        public Task RevokeFamilyAsync(Guid tokenFamilyId, CancellationToken cancellationToken)
-        {
-            foreach (var token in Tokens.Where(t => t.TokenFamilyId == tokenFamilyId && t.RevokedAt == null))
-                token.Revoke();
-            return Task.CompletedTask;
-        }
-    }
-
-    private sealed class FakeUnitOfWork : IUnitOfWork
-    {
-        public int SaveCount { get; private set; }
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            SaveCount++;
-            return Task.FromResult(1);
-        }
     }
 }

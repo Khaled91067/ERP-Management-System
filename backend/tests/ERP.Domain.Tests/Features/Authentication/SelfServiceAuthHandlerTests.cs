@@ -17,6 +17,7 @@ using ERP.Application.Features.Authentication.DTOs;
 using ERP.Application.Features.Authentication.Queries;
 using ERP.Application.Features.Authentication.Queries.Handlers;
 using ERP.Domain.Identity.Users;
+using ERP.Domain.Tests.TestDoubles;
 
 using FluentAssertions;
 
@@ -29,7 +30,7 @@ public class SelfServiceAuthHandlerTests
     {
         var expected = new CurrentUserProfileDto(7, "Jane Doe", "jane@erpco.com", true, ["Sales"], ["Orders.Read"]);
         var authService = new SpyIdentityAuthService { ProfileResult = expected };
-        var handler = new GetCurrentUserProfileQueryHandler(authService, new StubCurrentUserService("7"));
+        var handler = new GetCurrentUserProfileQueryHandler(authService, new FakeCurrentUserService("7"));
 
         var result = await handler.Handle(new GetCurrentUserProfileQuery(), TestContext.Current.CancellationToken);
 
@@ -40,8 +41,8 @@ public class SelfServiceAuthHandlerTests
     public async Task GetCurrentUserProfile_WhenUnauthenticatedOrMissing_ThrowsUnauthorizedException()
     {
         var authService = new SpyIdentityAuthService { ProfileResult = null };
-        var unauthHandler = new GetCurrentUserProfileQueryHandler(authService, new StubCurrentUserService(null));
-        var missingUserHandler = new GetCurrentUserProfileQueryHandler(authService, new StubCurrentUserService("7"));
+        var unauthHandler = new GetCurrentUserProfileQueryHandler(authService, new FakeCurrentUserService(null));
+        var missingUserHandler = new GetCurrentUserProfileQueryHandler(authService, new FakeCurrentUserService("7"));
 
         await FluentActions.Invoking(() => unauthHandler.Handle(new GetCurrentUserProfileQuery(), TestContext.Current.CancellationToken))
             .Should().ThrowAsync<UnauthorizedException>();
@@ -54,9 +55,9 @@ public class SelfServiceAuthHandlerTests
     public async Task ChangePassword_CallsIdentityService_RevokesAllUserTokens_AndSaves()
     {
         var authService = new SpyIdentityAuthService();
-        var tokenRepo = new SpyRefreshTokenRepository();
-        var uow = new SpyUnitOfWork();
-        var handler = new ChangePasswordCommandHandler(authService, tokenRepo, new StubCurrentUserService("9"), uow);
+        var tokenRepo = new InMemoryRefreshTokenRepository();
+        var uow = new FakeUnitOfWork();
+        var handler = new ChangePasswordCommandHandler(authService, tokenRepo, new FakeCurrentUserService("9"), uow);
 
         await handler.Handle(new ChangePasswordCommand("OldPass123", "NewPass123"), TestContext.Current.CancellationToken);
 
@@ -69,9 +70,9 @@ public class SelfServiceAuthHandlerTests
     public async Task LogoutAll_UpdatesSecurityStamp_RevokesAllUserTokens_AndSaves()
     {
         var authService = new SpyIdentityAuthService();
-        var tokenRepo = new SpyRefreshTokenRepository();
-        var uow = new SpyUnitOfWork();
-        var handler = new LogoutAllCommandHandler(authService, tokenRepo, new StubCurrentUserService("11"), uow);
+        var tokenRepo = new InMemoryRefreshTokenRepository();
+        var uow = new FakeUnitOfWork();
+        var handler = new LogoutAllCommandHandler(authService, tokenRepo, new FakeCurrentUserService("11"), uow);
 
         await handler.Handle(new LogoutAllCommand(), TestContext.Current.CancellationToken);
 
@@ -110,22 +111,14 @@ public class SelfServiceAuthHandlerTests
     public async Task ResetPassword_ResetsPassword_RevokesAllUserTokens_AndSaves()
     {
         var authService = new SpyIdentityAuthService { ResetPasswordUserId = 21 };
-        var tokenRepo = new SpyRefreshTokenRepository();
-        var uow = new SpyUnitOfWork();
+        var tokenRepo = new InMemoryRefreshTokenRepository();
+        var uow = new FakeUnitOfWork();
         var handler = new ResetPasswordCommandHandler(authService, tokenRepo, uow);
 
         await handler.Handle(new ResetPasswordCommand("user@erpco.com", "RESET-XYZ", "BrandNew123"), TestContext.Current.CancellationToken);
 
         tokenRepo.RevokedUserIds.Should().Contain(21);
         uow.SaveCount.Should().Be(1);
-    }
-
-    private sealed class StubCurrentUserService(string? userId) : ICurrentUserService
-    {
-        public string? UserId => userId;
-        public string? UserName => "user@erpco.com";
-        public bool IsInRole(string role) => false;
-        public IReadOnlyCollection<string> Permissions => Array.Empty<string>();
     }
 
     private sealed class SpyIdentityAuthService : IIdentityAuthService
@@ -162,19 +155,6 @@ public class SelfServiceAuthHandlerTests
             => Task.FromResult(ResetPasswordUserId);
     }
 
-    private sealed class SpyRefreshTokenRepository : IRefreshTokenRepository
-    {
-        public List<int> RevokedUserIds { get; } = [];
-        public Task<RefreshToken?> GetByTokenHashAsync(string tokenHash, CancellationToken cancellationToken) => Task.FromResult<RefreshToken?>(null);
-        public Task AddAsync(RefreshToken refreshToken, CancellationToken cancellationToken) => Task.CompletedTask;
-        public Task RevokeAllForUsersAsync(IEnumerable<int> userIds, CancellationToken cancellationToken)
-        {
-            RevokedUserIds.AddRange(userIds);
-            return Task.CompletedTask;
-        }
-        public Task RevokeFamilyAsync(Guid tokenFamilyId, CancellationToken cancellationToken) => Task.CompletedTask;
-    }
-
     private sealed class SpyEmailSender : IEmailSender
     {
         public List<(string To, string Subject, string Body)> SentEmails { get; } = [];
@@ -182,16 +162,6 @@ public class SelfServiceAuthHandlerTests
         {
             SentEmails.Add((toEmail, subject, body));
             return Task.CompletedTask;
-        }
-    }
-
-    private sealed class SpyUnitOfWork : IUnitOfWork
-    {
-        public int SaveCount { get; private set; }
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            SaveCount++;
-            return Task.FromResult(1);
         }
     }
 }

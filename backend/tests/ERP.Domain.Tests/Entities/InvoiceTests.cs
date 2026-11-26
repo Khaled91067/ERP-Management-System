@@ -267,13 +267,13 @@ public class InvoiceTests
     [Fact]
     public void Pay_WhenOverdue_TransitionsToPaidAndSetsPaidAt()
     {
-        // Arrange - use a due date of today so that DateTime.UtcNow.Date >= DueDate.Date isn't in future
+        // Arrange
         var invoice = new Invoice(1, 1, DateTime.UtcNow.Date);
         invoice.AddLine(description: "Service A", quantity: 1, unitPrice: 50m);
         invoice.Send();
-        // Set to overdue
-        typeof(Invoice).GetProperty(nameof(Invoice.Status))!
-            .SetValue(invoice, InvoiceStatus.Overdue);
+        typeof(Invoice).GetProperty(nameof(Invoice.DueDate))!
+            .SetValue(invoice, DateTime.UtcNow.Date.AddDays(-1));
+        invoice.MarkAsOverdue();
 
         // Act
         invoice.Pay();
@@ -388,5 +388,72 @@ public class InvoiceTests
 
         // Assert
         act.Should().Throw<DomainException>().WithMessage("*Invoice is already cancelled*");
+    }
+
+    // -----------------------------------------------------------------------
+    // MarkAsOverdue & EnsureCanBeDeleted
+    // -----------------------------------------------------------------------
+
+    [Fact]
+    public void MarkAsOverdue_WhenSentAndPastDueDate_TransitionsToOverdue()
+    {
+        var invoice = new Invoice(1, 1, DateTime.UtcNow.Date);
+        invoice.AddLine("Service A", 1, 50m);
+        invoice.Send();
+        typeof(Invoice).GetProperty(nameof(Invoice.DueDate))!
+            .SetValue(invoice, DateTime.UtcNow.Date.AddDays(-2));
+
+        invoice.MarkAsOverdue();
+
+        invoice.Status.Should().Be(InvoiceStatus.Overdue);
+    }
+
+    [Fact]
+    public void MarkAsOverdue_WhenNotSent_ThrowsDomainException()
+    {
+        var invoice = new Invoice(1, 1, FutureDueDate);
+
+        var act = () => invoice.MarkAsOverdue();
+
+        act.Should().Throw<DomainException>()
+            .WithMessage("*Only sent invoices can be marked as overdue*");
+    }
+
+    [Fact]
+    public void MarkAsOverdue_WhenDueDateNotInPast_ThrowsDomainException()
+    {
+        var invoice = new Invoice(1, 1, FutureDueDate);
+        invoice.AddLine("Service A", 1, 50m);
+        invoice.Send();
+
+        var act = () => invoice.MarkAsOverdue();
+
+        act.Should().Throw<DomainException>()
+            .WithMessage("*Cannot mark invoice as overdue before its due date*");
+    }
+
+    [Fact]
+    public void EnsureCanBeDeleted_WhenPaid_ThrowsDomainException()
+    {
+        var invoice = new Invoice(1, 1, FutureDueDate);
+        invoice.AddLine("Service A", 1, 50m);
+        invoice.Send();
+        invoice.Pay();
+
+        var act = () => invoice.EnsureCanBeDeleted();
+
+        act.Should().Throw<DomainException>()
+            .WithMessage("*Paid invoices cannot be deleted*");
+    }
+
+    [Fact]
+    public void EnsureCanBeDeleted_WhenDraftOrSent_DoesNotThrow()
+    {
+        var invoice = new Invoice(1, 1, FutureDueDate);
+        invoice.EnsureCanBeDeleted();
+
+        invoice.AddLine("Service A", 1, 50m);
+        invoice.Send();
+        invoice.EnsureCanBeDeleted();
     }
 }

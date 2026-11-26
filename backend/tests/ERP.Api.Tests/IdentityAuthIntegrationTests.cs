@@ -31,25 +31,11 @@ using Xunit;
 
 namespace ERP.Api.Tests;
 
-public sealed class JwtWebApplicationFactory : WebApplicationFactory<Program>
+public sealed class IdentityAuthIntegrationTests : IClassFixture<IntegrationTestWebApplicationFactory>
 {
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        builder.ConfigureAppConfiguration((_, config) =>
-        {
-            config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:RedisConnection"] = ""
-            });
-        });
-    }
-}
+    private readonly IntegrationTestWebApplicationFactory _factory;
 
-public sealed class IdentityAuthIntegrationTests : IClassFixture<JwtWebApplicationFactory>
-{
-    private readonly JwtWebApplicationFactory _factory;
-
-    public IdentityAuthIntegrationTests(JwtWebApplicationFactory factory)
+    public IdentityAuthIntegrationTests(IntegrationTestWebApplicationFactory factory)
     {
         _factory = factory;
     }

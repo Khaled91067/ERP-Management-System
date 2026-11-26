@@ -1,7 +1,7 @@
 <Solution>
   <Folder Name="/Tests/">
-    <Project Path="ERP.Domain.Tests/ERP.Domain.Tests.csproj" />
-    <Project Path="ERP.Api.Tests/ERP.Api.Tests.csproj" />
+    <Project Path="tests/ERP.Domain.Tests/ERP.Domain.Tests.csproj" />
+    <Project Path="tests/ERP.Api.Tests/ERP.Api.Tests.csproj" />
   </Folder>
   <Project Path="ERP.Api/ERP.Api.csproj" />
   <Project Path="ERP.Application/ERP.Application.csproj" />

@@ -56,14 +56,14 @@ public sealed class ProductionSecurityWebApplicationFactory : WebApplicationFact
 }
 
 public sealed class SecurityHardeningTests :
-    IClassFixture<JwtWebApplicationFactory>,
+    IClassFixture<IntegrationTestWebApplicationFactory>,
     IClassFixture<ProductionSecurityWebApplicationFactory>
 {
-    private readonly JwtWebApplicationFactory _devFactory;
+    private readonly IntegrationTestWebApplicationFactory _devFactory;
     private readonly ProductionSecurityWebApplicationFactory _prodFactory;
 
     public SecurityHardeningTests(
-        JwtWebApplicationFactory devFactory,
+        IntegrationTestWebApplicationFactory devFactory,
         ProductionSecurityWebApplicationFactory prodFactory)
     {
         _devFactory = devFactory;
@@ -378,6 +378,13 @@ public sealed class SecurityHardeningTests :
 
             var targetRefreshAfterRoleUpdate = await targetClient.PostAsync("/api/auth/refresh", null);
             Assert.Equal(HttpStatusCode.Unauthorized, targetRefreshAfterRoleUpdate.StatusCode);
+
+            // 8. Attempting to delete the Administrator role is blocked (400 Bad Request) and non-admin cannot delete their own role (403 Forbidden)
+            var deleteAdminRoleAttempt = await delegatedClient.DeleteAsync($"/api/admin/roles/{adminRole.Id}");
+            Assert.Equal(HttpStatusCode.BadRequest, deleteAdminRoleAttempt.StatusCode);
+
+            var deleteOwnRoleAttempt = await delegatedClient.DeleteAsync($"/api/admin/roles/{delegatedRoleId}");
+            Assert.Equal(HttpStatusCode.Forbidden, deleteOwnRoleAttempt.StatusCode);
         }
         finally
         {
@@ -390,30 +397,6 @@ public sealed class SecurityHardeningTests :
             if (delegatedRoleId.HasValue)
                 await adminClient.DeleteAsync($"/api/admin/roles/{delegatedRoleId.Value}");
         }
-    }
-
-    [Fact]
-    public async Task LastAdministratorGuards_BlockDemoting_Deleting_OrRenamingLastAdmin()
-    {
-        var userRepo = new StubUserRepository(activeAdminCount: 1, targetRoles: [RoleConstants.Administrator]);
-        var roleRepo = new StubRoleRepository(
-            new RoleDto { Id = 1, Name = RoleConstants.Administrator, Permissions = "[]" },
-            new RoleDto { Id = 2, Name = RoleConstants.Sales, Permissions = "[]" });
-        var refreshRepo = new StubRefreshTokenRepository();
-        var unitOfWork = new StubUnitOfWork();
-        var adminUser = new StubCurrentUserService(userId: "99", roles: [RoleConstants.Administrator]);
-
-        var changeRoleHandler = new ChangeUserRoleCommandHandler(userRepo, roleRepo, refreshRepo, adminUser, unitOfWork);
-        await Assert.ThrowsAsync<BusinessRuleValidationException>(() =>
-            changeRoleHandler.Handle(new ChangeUserRoleCommand(10, 2), CancellationToken.None));
-
-        var deleteUserHandler = new DeleteUserCommandHandler(userRepo, refreshRepo, adminUser, unitOfWork);
-        await Assert.ThrowsAsync<BusinessRuleValidationException>(() =>
-            deleteUserHandler.Handle(new DeleteUserCommand(10), CancellationToken.None));
-
-        var updateRoleHandler = new UpdateRoleCommandHandler(roleRepo, userRepo, refreshRepo, adminUser, unitOfWork);
-        await Assert.ThrowsAsync<BusinessRuleValidationException>(() =>
-            updateRoleHandler.Handle(new UpdateRoleCommand(1, "RenamedAdmin", "[]"), CancellationToken.None));
     }
 
     [Fact]
@@ -644,62 +627,5 @@ public sealed class SecurityHardeningTests :
         public string ApplicationName { get; set; } = "ERP.Api";
         public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
-    }
-
-    private sealed class StubCurrentUserService(string userId, params string[] roles) : ICurrentUserService
-    {
-        public string? UserId => userId;
-        public string? UserName => "admin@erpco.com";
-        public bool IsInRole(string role) => roles.Contains(role, StringComparer.OrdinalIgnoreCase);
-        public IReadOnlyCollection<string> Permissions => Array.Empty<string>();
-    }
-
-    private sealed class StubUserRepository(int activeAdminCount, IReadOnlyList<string> targetRoles) : IUserRepository
-    {
-        public Task<PagedResult<UserDto>> GetPagedAsync(QueryOptions<UserDto>? options = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<UserDto>(Array.Empty<UserDto>(), 0, page, pageSize));
-        public Task<UserDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-            => Task.FromResult<UserDto?>(new UserDto { Id = id, Email = "admin@erpco.com" });
-        public Task<int> CreateAsync(string firstName, string lastName, string email, string password, int roleId, CancellationToken cancellationToken = default)
-            => Task.FromResult(1);
-        public Task<bool> UpdateProfileAsync(int id, string firstName, string lastName, string email, CancellationToken cancellationToken = default)
-            => Task.FromResult(true);
-        public Task<bool> ChangeRoleAsync(int id, int roleId, CancellationToken cancellationToken = default)
-            => Task.FromResult(true);
-        public Task<bool> SoftDeleteAsync(int id, CancellationToken cancellationToken = default)
-            => Task.FromResult(true);
-        public Task<IReadOnlyList<string>> GetRoleNamesAsync(int userId, CancellationToken cancellationToken = default)
-            => Task.FromResult(targetRoles);
-        public Task<int> CountActiveUsersInRoleAsync(string roleName, CancellationToken cancellationToken = default)
-            => Task.FromResult(activeAdminCount);
-        public Task<IReadOnlyList<int>> GetActiveUserIdsInRoleAsync(int roleId, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<int>>(Array.Empty<int>());
-    }
-
-    private sealed class StubRoleRepository(params RoleDto[] roles) : IRoleRepository
-    {
-        public Task<PagedResult<RoleDto>> GetPagedAsync(QueryOptions<RoleDto>? options = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<RoleDto>(roles, roles.Length, page, pageSize));
-        public Task<RoleDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-            => Task.FromResult(roles.FirstOrDefault(r => r.Id == id));
-        public Task<int> CreateAsync(string name, string permissions, CancellationToken cancellationToken = default)
-            => Task.FromResult(1);
-        public Task<bool> UpdateAsync(int id, string name, string permissions, CancellationToken cancellationToken = default)
-            => Task.FromResult(true);
-        public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
-            => Task.FromResult(true);
-    }
-
-    private sealed class StubRefreshTokenRepository : IRefreshTokenRepository
-    {
-        public Task<RefreshToken?> GetByTokenHashAsync(string tokenHash, CancellationToken cancellationToken) => Task.FromResult<RefreshToken?>(null);
-        public Task AddAsync(RefreshToken refreshToken, CancellationToken cancellationToken) => Task.CompletedTask;
-        public Task RevokeAllForUsersAsync(IEnumerable<int> userIds, CancellationToken cancellationToken) => Task.CompletedTask;
-        public Task RevokeFamilyAsync(Guid tokenFamilyId, CancellationToken cancellationToken) => Task.CompletedTask;
-    }
-
-    private sealed class StubUnitOfWork : IUnitOfWork
-    {
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
     }
 }

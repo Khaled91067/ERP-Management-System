@@ -406,4 +406,33 @@ public class PurchaseOrderTests
         // Assert
         act.Should().Throw<DomainException>().WithMessage("*Purchase order is already cancelled*");
     }
+
+    [Fact]
+    public void ApproveAndReceive_WithValidUserIds_RecordsUserIds()
+    {
+        var po = new PurchaseOrder(1, FutureDelivery);
+        po.AddLine(1, 2, 10m);
+
+        po.Approve(approvedByUserId: 12);
+        po.ApprovedByUserId.Should().Be(12);
+
+        po.Receive(receivedByUserId: 34);
+        po.ReceivedByUserId.Should().Be(34);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void ApproveAndReceive_WithInvalidUserId_ThrowsDomainException(int invalidUserId)
+    {
+        var po = new PurchaseOrder(1, FutureDelivery);
+        po.AddLine(1, 2, 10m);
+
+        FluentActions.Invoking(() => po.Approve(invalidUserId))
+            .Should().Throw<BusinessRuleValidationException>();
+
+        po.Approve(1);
+        FluentActions.Invoking(() => po.Receive(invalidUserId))
+            .Should().Throw<BusinessRuleValidationException>();
+    }
 }

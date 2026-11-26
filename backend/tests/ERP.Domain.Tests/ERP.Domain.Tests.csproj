@@ -22,8 +22,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ERP.Domain\ERP.Domain.csproj" />
-    <ProjectReference Include="..\ERP.Application\ERP.Application.csproj" />
+    <ProjectReference Include="..\..\ERP.Domain\ERP.Domain.csproj" />
+    <ProjectReference Include="..\..\ERP.Application\ERP.Application.csproj" />
   </ItemGroup>
 
 </Project>

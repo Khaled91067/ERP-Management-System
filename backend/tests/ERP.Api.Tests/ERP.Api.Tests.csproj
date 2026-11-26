@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ERP.Api\ERP.Api.csproj" />
+    <ProjectReference Include="..\..\ERP.Api\ERP.Api.csproj" />
   </ItemGroup>
 
 </Project>
