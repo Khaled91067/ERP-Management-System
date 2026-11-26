@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Sales.Commands;
 using ERP.Domain.Catalog.Products;
 using ERP.Domain.Sales.Customers;
@@ -52,29 +53,29 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
         foreach (var line in request.Lines)
         {
             var product = await _productRepository.GetByIdAsync(line.ProductId, cancellationToken);
-            if (product is null)
+            if (product is null || product.IsDeleted)
                 throw new NotFoundException("Product", line.ProductId);
 
             // Deduct stock
             product.DecreaseStock(line.Quantity);
             _productRepository.Update(product);
 
-            // Add line to order
+            // Add line to order using authoritative catalog unit price
             order.AddLine(
                 line.ProductId,
                 line.Quantity,
-                line.UnitPrice,
+                product.UnitPrice.Amount,
                 line.DiscountPercentage);
         }
 
         _orderRepository.Add(order);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _cacheService.RemoveByPrefixAsync("Sales:Orders", cancellationToken);
-        await _cacheService.RemoveByPrefixAsync("Catalog:Products", cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Sales.OrdersPrefix(), cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Catalog.ProductsPrefix(), cancellationToken);
         foreach (var line in request.Lines)
         {
-            await _cacheService.RemoveAsync($"Catalog:Product:{line.ProductId}", cancellationToken);
+            await _cacheService.RemoveAsync(CacheKeys.Catalog.ProductById(line.ProductId), cancellationToken);
         }
 
         return order.Id;

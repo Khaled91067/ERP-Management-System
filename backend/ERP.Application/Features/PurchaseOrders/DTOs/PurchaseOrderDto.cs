@@ -11,7 +11,9 @@ public sealed record PurchaseOrderDto(
     DateTime ExpectedDelivery,
     string Status,
     decimal TotalAmount,
-    List<PurchaseOrderLineDto>? Lines = null);
+    List<PurchaseOrderLineDto>? Lines = null,
+    int? ApprovedByUserId = null,
+    int? ReceivedByUserId = null);
 
 public sealed record PurchaseOrderLineDto(
     int Id,

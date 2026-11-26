@@ -8,44 +8,72 @@ using System.Threading.Tasks;
 
 using ERP.Application.Abstractions.Caching;
 
-public sealed class InMemoryCacheService : ICacheService
+using Microsoft.Extensions.Caching.Memory;
+
+public sealed class InMemoryCacheService : ICacheService, IDisposable
 {
-    private readonly ConcurrentDictionary<string, (object? Value, DateTime? ExpiresAt)> _cache = new(StringComparer.Ordinal);
+    private const long MaxCacheEntries = 10_000;
 
-    public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
+    private readonly MemoryCache _cache = new(new MemoryCacheOptions
     {
-        if (_cache.TryGetValue(key, out var entry))
-        {
-            if (entry.ExpiresAt is null || entry.ExpiresAt > DateTime.UtcNow)
-            {
-                return Task.FromResult(entry.Value is T typed ? typed : default);
-            }
+        SizeLimit = MaxCacheEntries
+    });
 
-            _cache.TryRemove(key, out _);
+    private readonly ConcurrentDictionary<string, byte> _keys = new(StringComparer.Ordinal);
+
+    private Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
+    {
+        if (_cache.TryGetValue(key, out var value) && value is T typed)
+        {
+            return Task.FromResult<T?>(typed);
         }
 
         return Task.FromResult(default(T));
     }
 
-    public Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
+    private Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
     {
-        DateTime? expiresAt = expiration.HasValue ? DateTime.UtcNow.Add(expiration.Value) : null;
-        _cache[key] = (value, expiresAt);
+        var entryOptions = new MemoryCacheEntryOptions
+        {
+            Size = 1
+        };
+
+        if (expiration.HasValue)
+        {
+            entryOptions.AbsoluteExpirationRelativeToNow = expiration.Value;
+        }
+
+        entryOptions.RegisterPostEvictionCallback((evictedKey, _, _, _) =>
+        {
+            if (evictedKey is string keyString)
+            {
+                _keys.TryRemove(keyString, out _);
+            }
+        });
+
+        _cache.Set(key, value, entryOptions);
+        _keys[key] = 0;
+
         return Task.CompletedTask;
     }
 
     public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
-        _cache.TryRemove(key, out _);
+        _cache.Remove(key);
+        _keys.TryRemove(key, out _);
         return Task.CompletedTask;
     }
 
     public Task RemoveByPrefixAsync(string prefixKey, CancellationToken cancellationToken = default)
     {
-        var matchingKeys = _cache.Keys.Where(k => k.StartsWith(prefixKey, StringComparison.Ordinal)).ToList();
+        var matchingKeys = _keys.Keys
+            .Where(k => k.StartsWith(prefixKey, StringComparison.Ordinal))
+            .ToList();
+
         foreach (var key in matchingKeys)
         {
-            _cache.TryRemove(key, out _);
+            _cache.Remove(key);
+            _keys.TryRemove(key, out _);
         }
 
         return Task.CompletedTask;
@@ -55,7 +83,6 @@ public sealed class InMemoryCacheService : ICacheService
         string key,
         Func<CancellationToken, Task<T>> factory,
         TimeSpan? expiration = null,
-        bool cacheNullValue = false,
         CancellationToken cancellationToken = default)
     {
         var cachedResult = await GetAsync<T>(key, cancellationToken);
@@ -66,11 +93,17 @@ public sealed class InMemoryCacheService : ICacheService
 
         var result = await factory(cancellationToken);
 
-        if (result is not null || cacheNullValue)
+        if (result is not null)
         {
             await SetAsync(key, result, expiration, cancellationToken);
         }
 
         return result;
+    }
+
+    public void Dispose()
+    {
+        _cache.Dispose();
+        _keys.Clear();
     }
 }

@@ -1,15 +1,13 @@
-
 namespace ERP.Infrastructure.Persistence.Configurations
 {
-    using ERP.Domain.Identity.Users;
-    using ERP.Domain.Shared.ValueObjects;
+    using ERP.Infrastructure.Identity;
 
     using Microsoft.EntityFrameworkCore;
     using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-    public class UserConfiguration : IEntityTypeConfiguration<User>
+    public class UserConfiguration : IEntityTypeConfiguration<ApplicationUser>
     {
-        public void Configure(EntityTypeBuilder<User> builder)
+        public void Configure(EntityTypeBuilder<ApplicationUser> builder)
         {
             builder.Property(u => u.FirstName)
                 .IsRequired()
@@ -19,27 +17,17 @@ namespace ERP.Infrastructure.Persistence.Configurations
                 .IsRequired()
                 .HasMaxLength(100);
 
-            builder.Property(u => u.Email)
-                .HasConversion(e => e.Value, v => new Email(v))
-                .IsRequired()
-                .HasMaxLength(256);
+            builder.Property(u => u.IsActive)
+                .HasDefaultValue(true);
 
-            builder.Property(u => u.PasswordHash)
-                .IsRequired()
-                .HasMaxLength(500);
+            builder.HasIndex(u => u.NormalizedUserName)
+                .HasDatabaseName("UserNameIndex")
+                .IsUnique()
+                .HasFilter("[NormalizedUserName] IS NOT NULL AND [IsDeleted] = 0");
 
-            builder.HasIndex(u => u.Email)
-                .IsUnique();
-
-            builder.HasOne(u => u.Role)
-                .WithMany(r => r.Users)
-                .HasForeignKey(u => u.RoleId)
-                .OnDelete(DeleteBehavior.NoAction);
-
-            builder.Navigation(u => u.RefreshTokens)
-                .UsePropertyAccessMode(PropertyAccessMode.Field);
+            builder.HasIndex(u => u.NormalizedEmail)
+                .HasDatabaseName("EmailIndex")
+                .HasFilter("[NormalizedEmail] IS NOT NULL AND [IsDeleted] = 0");
         }
     }
-
-
 }

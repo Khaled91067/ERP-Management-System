@@ -1,12 +1,32 @@
 [
-  { "Id": 1, "Name": "Mobile Phones" },
-  { "Id": 2, "Name": "Mobile Accessories" },
-  { "Id": 3, "Name": "Computers & Laptops" },
-  { "Id": 4, "Name": "Computer Accessories" },
-  { "Id": 5, "Name": "Networking Equipment" },
-  { "Id": 6, "Name": "Home Appliances" },
-  { "Id": 7, "Name": "Electrical Supplies" },
-  { "Id": 8, "Name": "Office Supplies" },
-  { "Id": 9, "Name": "Printers & Printing Supplies" },
-  { "Id": 10, "Name": "Tools & Hardware" }
+  {
+    "Name": "Mobile Phones"
+  },
+  {
+    "Name": "Mobile Accessories"
+  },
+  {
+    "Name": "Computers & Laptops"
+  },
+  {
+    "Name": "Computer Accessories"
+  },
+  {
+    "Name": "Networking Equipment"
+  },
+  {
+    "Name": "Home Appliances"
+  },
+  {
+    "Name": "Electrical Supplies"
+  },
+  {
+    "Name": "Office Supplies"
+  },
+  {
+    "Name": "Printers & Printing Supplies"
+  },
+  {
+    "Name": "Tools & Hardware"
+  }
 ]

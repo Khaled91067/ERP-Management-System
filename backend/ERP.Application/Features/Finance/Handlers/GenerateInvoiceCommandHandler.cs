@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Finance.Commands;
 using ERP.Domain.Sales.Invoices;
 using ERP.Domain.Sales.Orders;
@@ -68,7 +69,7 @@ public sealed class GenerateInvoiceCommandHandler : IRequestHandler<GenerateInvo
         _invoiceRepository.Add(invoice);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _cacheService.RemoveByPrefixAsync("Finance:Invoices", cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Finance.InvoicesPrefix(), cancellationToken);
 
         return invoice.Id;
     }

@@ -31,7 +31,7 @@ public sealed class GetCustomerByIdQueryHandler : IRequestHandler<GetCustomerByI
 
     public async Task<CustomerDto?> Handle(GetCustomerByIdQuery request, CancellationToken cancellationToken)
     {
-        var cacheKey = $"Sales:Customer:{request.Id}";
+        var cacheKey = CacheKeys.Sales.CustomerById(request.Id);
         var expiration = TimeSpan.FromMinutes(_cacheSettings.Value.FrequentDataExpirationMinutes);
 
         return await _cacheService.GetOrCreateAsync(
@@ -53,7 +53,6 @@ public sealed class GetCustomerByIdQueryHandler : IRequestHandler<GetCustomerByI
                     customer.TaxId);
             },
             expiration,
-            true,
             cancellationToken);
     }
 }

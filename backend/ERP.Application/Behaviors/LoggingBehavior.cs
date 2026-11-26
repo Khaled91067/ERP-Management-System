@@ -8,8 +8,9 @@ using Microsoft.Extensions.Logging;
 using MediatR;
 
 public class LoggingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
+    where TRequest : notnull
 {
+    private const int SlowRequestThresholdMs = 500;
     private readonly ILogger<LoggingBehavior<TRequest, TResponse>> _logger;
 
     public LoggingBehavior(ILogger<LoggingBehavior<TRequest, TResponse>> logger)
@@ -30,7 +31,12 @@ public class LoggingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, 
             
             timer.Stop();
             _logger.LogInformation("Completed Request: {RequestName} in {ElapsedMilliseconds}ms", requestName, timer.ElapsedMilliseconds);
-            
+
+            if (timer.ElapsedMilliseconds > SlowRequestThresholdMs)
+            {
+                _logger.LogWarning("Long Running Request: {RequestName} ({ElapsedMilliseconds}ms)", requestName, timer.ElapsedMilliseconds);
+            }
+
             return response;
         }
         catch (Exception)

@@ -1,7 +1,6 @@
 namespace ERP.Infrastructure.Persistence.Configurations
 {
     using ERP.Domain.Sales.Invoices;
-    using ERP.Domain.Shared.ValueObjects;
 
     using Microsoft.EntityFrameworkCore;
     using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -10,10 +9,6 @@ namespace ERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<Invoice> builder)
         {
-            builder.Property(i => i.TotalAmount)
-                   .HasConversion(m => m.Amount, v => new Money(v))
-                   .HasPrecision(18, 2);
-
             builder.Property(i => i.Status)
                     .HasConversion<string>()
                     .HasMaxLength(50);
@@ -31,9 +26,6 @@ namespace ERP.Infrastructure.Persistence.Configurations
 
             builder.Property(i => i.RowVersion)
                    .IsRowVersion();
-
-            builder.Navigation(i => i.InvoiceLines)
-                   .UsePropertyAccessMode(PropertyAccessMode.Field);
         }
     }
 }

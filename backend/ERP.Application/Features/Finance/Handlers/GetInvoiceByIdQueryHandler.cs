@@ -32,14 +32,14 @@ public sealed class GetInvoiceByIdQueryHandler : IRequestHandler<GetInvoiceByIdQ
 
     public async Task<InvoiceDto?> Handle(GetInvoiceByIdQuery request, CancellationToken cancellationToken)
     {
-        var cacheKey = $"Finance:Invoice:{request.Id}";
+        var cacheKey = CacheKeys.Finance.InvoiceById(request.Id);
         var expiration = TimeSpan.FromMinutes(_cacheSettings.Value.FrequentDataExpirationMinutes);
 
         return await _cacheService.GetOrCreateAsync(
             cacheKey,
             async (ct) =>
             {
-                var invoice = await _invoiceRepository.GetByIdWithLinesAsync(request.Id, cancellationToken);
+                var invoice = await _invoiceRepository.GetByIdWithLinesAsync(request.Id, ct);
                 if (invoice is null)
                     return null;
 
@@ -65,7 +65,6 @@ public sealed class GetInvoiceByIdQueryHandler : IRequestHandler<GetInvoiceByIdQ
                     linesDto);
             },
             expiration,
-            true,
             cancellationToken);
     }
 }

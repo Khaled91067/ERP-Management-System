@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Catalog.Commands;
 using ERP.Domain.Catalog.Categories;
 using ERP.Domain.Shared.Exceptions;
@@ -26,7 +27,7 @@ public sealed class CreateCategoryCommandHandler(
         categoryRepository.Add(category);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await cacheService.RemoveByPrefixAsync("Catalog:Categories", cancellationToken);
+        await cacheService.RemoveByPrefixAsync(CacheKeys.Catalog.CategoriesPrefix(), cancellationToken);
 
         return category.Id;
     }

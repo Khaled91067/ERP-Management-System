@@ -39,7 +39,7 @@ public sealed class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery
             cacheKey,
             async (ct) =>
             {
-                var order = await _orderRepository.GetByIdWithLinesAsync(request.Id, cancellationToken);
+                var order = await _orderRepository.GetByIdWithLinesAsync(request.Id, ct);
 
                 if (order is null)
                     return null;
@@ -66,7 +66,6 @@ public sealed class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery
                     linesDto);
             },
             expiration,
-            true,
             cancellationToken);
     }
 }

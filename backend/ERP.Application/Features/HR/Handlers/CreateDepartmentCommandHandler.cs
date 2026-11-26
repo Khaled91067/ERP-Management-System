@@ -1,12 +1,12 @@
 namespace ERP.Application.Features.HR.Handlers;
 
 using ERP.Application.Abstractions.Caching;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.HR.Commands;
 using ERP.Domain.HR.Departments;
 using ERP.Domain.Shared.Exceptions;
@@ -17,6 +17,7 @@ public sealed class CreateDepartmentCommandHandler : IRequestHandler<CreateDepar
 {
     private readonly IDepartmentRepository _departmentRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ICacheService _cacheService;
 
     public CreateDepartmentCommandHandler(
         IDepartmentRepository departmentRepository,
@@ -28,15 +29,9 @@ public sealed class CreateDepartmentCommandHandler : IRequestHandler<CreateDepar
         _cacheService = cacheService;
     }
 
-    private readonly ICacheService _cacheService;
-
     public async Task<int> Handle(CreateDepartmentCommand request, CancellationToken cancellationToken)
     {
-        var options = new QueryOptions<Department>();
-        options.Filters.Add(d => d.Name == request.Name.Trim());
-
-        var existing = await _departmentRepository.GetAllAsync(options, cancellationToken);
-        if (existing.Any())
+        if (await _departmentRepository.ExistsByNameAsync(request.Name, cancellationToken))
             throw new ConflictException($"Department with name '{request.Name}' already exists.");
 
         var department = new Department(request.Name);
@@ -44,7 +39,7 @@ public sealed class CreateDepartmentCommandHandler : IRequestHandler<CreateDepar
         _departmentRepository.Add(department);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _cacheService.RemoveByPrefixAsync("HR:Departments", cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.HR.DepartmentsPrefix(), cancellationToken);
 
         return department.Id;
     }

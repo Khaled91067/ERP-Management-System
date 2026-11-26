@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.HR.Commands;
 using ERP.Domain.Shared.Exceptions;
 
@@ -54,9 +55,9 @@ public sealed class UpdateEmployeeCommandHandler : IRequestHandler<UpdateEmploye
         _employeeRepository.Update(employee);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _cacheService.RemoveAsync($"HR:Employee:{employee.Id}", cancellationToken);
-        await _cacheService.RemoveByPrefixAsync("HR:Employees", cancellationToken);
-        await _cacheService.RemoveByPrefixAsync("HR:Departments", cancellationToken);
+        await _cacheService.RemoveAsync(CacheKeys.HR.EmployeeById(employee.Id), cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.HR.EmployeesPrefix(), cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.HR.DepartmentsPrefix(), cancellationToken);
 
         return true;
     }

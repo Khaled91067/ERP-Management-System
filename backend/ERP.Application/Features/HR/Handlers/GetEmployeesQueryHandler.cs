@@ -31,8 +31,7 @@ public sealed class GetEmployeesQueryHandler : IRequestHandler<GetEmployeesQuery
 
     public async Task<PagedResult<EmployeeDto>> Handle(GetEmployeesQuery request, CancellationToken cancellationToken)
     {
-        var page = Math.Max(1, request.Page);
-        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+        var (page, pageSize) = PagedResult<EmployeeDto>.NormalizePaging(request.Page, request.PageSize);
         var depPart = request.DepartmentId.HasValue ? request.DepartmentId.Value.ToString() : "all";
         var searchPart = !string.IsNullOrWhiteSpace(request.Search) ? request.Search.Trim() : "none";
         var cacheKey = CacheKeys.HR.EmployeesList(depPart, searchPart, page, pageSize);
@@ -78,7 +77,6 @@ public sealed class GetEmployeesQueryHandler : IRequestHandler<GetEmployeesQuery
                     employee.Salary.Amount));
             },
             expiration,
-            false,
             cancellationToken);
     }
 }

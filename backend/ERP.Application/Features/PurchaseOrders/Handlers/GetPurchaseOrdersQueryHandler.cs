@@ -31,8 +31,7 @@ public sealed class GetPurchaseOrdersQueryHandler : IRequestHandler<GetPurchaseO
 
     public async Task<PagedResult<PurchaseOrderDto>> Handle(GetPurchaseOrdersQuery request, CancellationToken cancellationToken)
     {
-        var page = Math.Max(1, request.Page);
-        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+        var (page, pageSize) = PagedResult<PurchaseOrderDto>.NormalizePaging(request.Page, request.PageSize);
         var supPart = request.SupplierId.HasValue ? request.SupplierId.Value.ToString() : "all";
         var statPart = !string.IsNullOrWhiteSpace(request.Status) ? request.Status : "all";
         var searchPart = !string.IsNullOrWhiteSpace(request.Search) ? request.Search.Trim() : "none";
@@ -76,10 +75,12 @@ public sealed class GetPurchaseOrdersQueryHandler : IRequestHandler<GetPurchaseO
                     po.OrderDate,
                     po.ExpectedDelivery,
                     po.Status.ToString(),
-                    po.TotalAmount.Amount));
+                    po.TotalAmount.Amount,
+                    null,
+                    po.ApprovedByUserId,
+                    po.ReceivedByUserId));
             },
             expiration,
-            false,
             cancellationToken);
     }
 }

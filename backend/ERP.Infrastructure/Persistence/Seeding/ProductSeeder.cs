@@ -23,7 +23,6 @@ public class ProductSeeder : ISeeder
     {
         public string Name { get; set; } = string.Empty;
         public string Sku { get; set; } = string.Empty;
-        public int CategoryId { get; set; }
         public string CategoryName { get; set; } = string.Empty;
         public decimal UnitPrice { get; set; }
         public decimal CostPrice { get; set; }
@@ -56,19 +55,9 @@ public class ProductSeeder : ISeeder
                 continue;
             }
 
-            var categoryId = 0;
-            if (!string.IsNullOrWhiteSpace(dto.CategoryName) && categories.TryGetValue(dto.CategoryName.Trim(), out var resolvedCatId))
-            {
-                categoryId = resolvedCatId;
-            }
-            else if (dto.CategoryId > 0 && categories.Values.Contains(dto.CategoryId))
-            {
-                categoryId = dto.CategoryId;
-            }
-            else
-            {
-                categoryId = defaultCategoryId;
-            }
+            var categoryId = !string.IsNullOrWhiteSpace(dto.CategoryName) && categories.TryGetValue(dto.CategoryName.Trim(), out var resolvedCatId)
+                ? resolvedCatId
+                : defaultCategoryId;
 
             var product = new Product(
                 dto.Name,

@@ -8,8 +8,8 @@ using ERP.Domain.Sales.Customers;
 
 public interface ICustomerRepository : IGenericRepository<Customer>
 {
-    Task<Customer?> GetByIdWithOrdersAndInvoicesAsync(
-        int id,
+    Task<bool> HasOrdersOrInvoicesAsync(
+        int customerId,
         CancellationToken cancellationToken = default);
 }
 

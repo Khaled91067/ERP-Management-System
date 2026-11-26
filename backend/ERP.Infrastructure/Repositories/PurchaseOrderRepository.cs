@@ -1,21 +1,18 @@
-namespace ERP.Infrastructure.Persistence.Repositories;
+namespace ERP.Infrastructure.Repositories;
+
+using System.Threading;
+using System.Threading.Tasks;
 
 using ERP.Application.Abstractions.Repositories;
 using ERP.Domain.Purchasing.PurchaseOrders;
-using ERP.Infrastructure.Repositories;
+using ERP.Infrastructure.Persistence;
 
 using Microsoft.EntityFrameworkCore;
 
-public sealed class PurchaseOrderRepository
-    : GenericRepository<PurchaseOrder>,
-      IPurchaseOrderRepository
+public sealed class PurchaseOrderRepository : GenericRepository<PurchaseOrder>, IPurchaseOrderRepository
 {
-    private readonly AppDbContext _context;
-
-    public PurchaseOrderRepository(AppDbContext context)
-        : base(context)
+    public PurchaseOrderRepository(AppDbContext context) : base(context)
     {
-        _context = context;
     }
 
     public async Task<PurchaseOrder?> GetByIdWithLinesAsync(
@@ -26,8 +23,6 @@ public sealed class PurchaseOrderRepository
             .Include(po => po.Supplier)
             .Include(po => po.PurchaseOrderLines)
                 .ThenInclude(l => l.Product)
-            .FirstOrDefaultAsync(
-                po => po.Id == id,
-                cancellationToken);
+            .FirstOrDefaultAsync(po => po.Id == id, cancellationToken);
     }
 }

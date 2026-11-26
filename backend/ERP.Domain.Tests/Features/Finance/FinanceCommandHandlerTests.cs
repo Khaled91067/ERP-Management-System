@@ -366,9 +366,6 @@ public class FinanceCommandHandlerTests
         public Task<Invoice?> GetByIdWithLinesAsync(int id, CancellationToken cancellationToken = default)
             => Task.FromResult(Invoices.FirstOrDefault(x => x.Id == id));
 
-        public Task<IEnumerable<Invoice>> GetAllAsync(QueryOptions<Invoice>? options = null, CancellationToken cancellationToken = default)
-            => Task.FromResult<IEnumerable<Invoice>>(Invoices.ToList());
-
         public Task<PagedResult<Invoice>> GetPagedAsync(QueryOptions<Invoice>? options = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
             => Task.FromResult(new PagedResult<Invoice>(Invoices.Skip((page - 1) * pageSize).Take(pageSize).ToList(), Invoices.Count, page, pageSize));
 
@@ -404,11 +401,8 @@ public class FinanceCommandHandlerTests
         public Task<Customer?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
             => Task.FromResult(_customers.FirstOrDefault(x => x.Id == id));
 
-        public Task<Customer?> GetByIdWithOrdersAndInvoicesAsync(int id, CancellationToken cancellationToken = default)
-            => Task.FromResult(_customers.FirstOrDefault(x => x.Id == id));
-
-        public Task<IEnumerable<Customer>> GetAllAsync(QueryOptions<Customer>? options = null, CancellationToken cancellationToken = default)
-            => Task.FromResult<IEnumerable<Customer>>(_customers.ToList());
+        public Task<bool> HasOrdersOrInvoicesAsync(int customerId, CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
 
         public Task<PagedResult<Customer>> GetPagedAsync(QueryOptions<Customer>? options = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
             => Task.FromResult(new PagedResult<Customer>(_customers, _customers.Count, page, pageSize));
@@ -440,9 +434,6 @@ public class FinanceCommandHandlerTests
         public Task<Order?> GetByIdWithLinesAsync(int id, CancellationToken cancellationToken = default)
             => Task.FromResult(_orders.FirstOrDefault(x => x.Id == id));
 
-        public Task<IEnumerable<Order>> GetAllAsync(QueryOptions<Order>? options = null, CancellationToken cancellationToken = default)
-            => Task.FromResult<IEnumerable<Order>>(_orders);
-
         public Task<PagedResult<Order>> GetPagedAsync(QueryOptions<Order>? options = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
             => Task.FromResult(new PagedResult<Order>(_orders, _orders.Count, page, pageSize));
 
@@ -466,8 +457,6 @@ public class FinanceCommandHandlerTests
         public List<string> RemovedKeys { get; } = new();
         public List<string> RemovedPrefixes { get; } = new();
 
-        public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default) => Task.FromResult(default(T));
-        public Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
         {
             RemovedKeys.Add(key);
@@ -480,7 +469,7 @@ public class FinanceCommandHandlerTests
             return Task.CompletedTask;
         }
 
-        public Task<T> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan? expiration = null, bool cacheNullValue = false, CancellationToken cancellationToken = default)
+        public Task<T> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
             => factory(cancellationToken);
     }
 }

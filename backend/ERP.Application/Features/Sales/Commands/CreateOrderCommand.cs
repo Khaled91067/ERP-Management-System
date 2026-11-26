@@ -1,4 +1,3 @@
-
 namespace ERP.Application.Features.Sales.Commands;
 
 using System.Collections.Generic;
@@ -17,7 +16,6 @@ public sealed record CreateOrderCommand(
 public sealed record CreateOrderLineCommand(
     int ProductId,
     int Quantity,
-    decimal UnitPrice,
+    decimal UnitPrice = 0,
     decimal DiscountPercentage = 0
 );
-

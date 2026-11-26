@@ -31,8 +31,7 @@ public sealed class GetSuppliersQueryHandler : IRequestHandler<GetSuppliersQuery
 
     public async Task<PagedResult<SupplierDto>> Handle(GetSuppliersQuery request, CancellationToken cancellationToken)
     {
-        var page = Math.Max(1, request.Page);
-        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+        var (page, pageSize) = PagedResult<SupplierDto>.NormalizePaging(request.Page, request.PageSize);
         var searchPart = !string.IsNullOrWhiteSpace(request.Search) ? request.Search.Trim() : "none";
         var cacheKey = CacheKeys.Purchasing.SuppliersList(searchPart, page, pageSize);
         var expiration = TimeSpan.FromMinutes(_cacheSettings.Value.PaginatedListExpirationMinutes);
@@ -67,7 +66,6 @@ public sealed class GetSuppliersQueryHandler : IRequestHandler<GetSuppliersQuery
                     s.PaymentTerms));
             },
             expiration,
-            false,
             cancellationToken);
     }
 }

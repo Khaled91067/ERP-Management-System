@@ -25,7 +25,6 @@ public class EmployeeSeeder : ISeeder
         public string LastName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Phone { get; set; } = string.Empty;
-        public int DepartmentId { get; set; }
         public string DepartmentName { get; set; } = string.Empty;
         public string Position { get; set; } = string.Empty;
         public DateTime HireDate { get; set; }
@@ -57,19 +56,9 @@ public class EmployeeSeeder : ISeeder
                 continue;
             }
 
-            var departmentId = 0;
-            if (!string.IsNullOrWhiteSpace(dto.DepartmentName) && departments.TryGetValue(dto.DepartmentName.Trim(), out var resolvedDeptId))
-            {
-                departmentId = resolvedDeptId;
-            }
-            else if (dto.DepartmentId > 0 && departments.Values.Contains(dto.DepartmentId))
-            {
-                departmentId = dto.DepartmentId;
-            }
-            else
-            {
-                departmentId = defaultDeptId;
-            }
+            var departmentId = !string.IsNullOrWhiteSpace(dto.DepartmentName) && departments.TryGetValue(dto.DepartmentName.Trim(), out var resolvedDeptId)
+                ? resolvedDeptId
+                : defaultDeptId;
 
             var emp = new Employee(
                 dto.FirstName,

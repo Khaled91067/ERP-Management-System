@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Sales.Commands;
 using ERP.Domain.Sales.Customers;
 
@@ -42,7 +43,7 @@ public sealed class CreateCustomerCommandHandler : IRequestHandler<CreateCustome
         _customerRepository.Add(customer);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _cacheService.RemoveByPrefixAsync("Sales:Customers", cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Sales.CustomersPrefix(), cancellationToken);
 
         return customer.Id;
     }

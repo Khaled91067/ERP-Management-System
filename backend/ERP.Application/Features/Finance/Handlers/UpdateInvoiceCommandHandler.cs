@@ -5,6 +5,7 @@ namespace ERP.Application.Features.Finance.Handlers;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Finance.Commands;
 using ERP.Domain.Sales.Invoices;
 using ERP.Domain.Shared.Exceptions;
@@ -42,8 +43,8 @@ public sealed class UpdateInvoiceCommandHandler : IRequestHandler<UpdateInvoiceC
         _invoiceRepository.Update(invoice);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _cacheService.RemoveAsync($"Finance:Invoice:{invoice.Id}", cancellationToken);
-        await _cacheService.RemoveByPrefixAsync("Finance:Invoices", cancellationToken);
+        await _cacheService.RemoveAsync(CacheKeys.Finance.InvoiceById(invoice.Id), cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Finance.InvoicesPrefix(), cancellationToken);
 
         return true;
     }

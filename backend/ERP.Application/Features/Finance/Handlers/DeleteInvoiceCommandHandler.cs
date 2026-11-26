@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Finance.Commands;
 
 using MediatR;
@@ -38,8 +39,8 @@ public sealed class DeleteInvoiceCommandHandler : IRequestHandler<DeleteInvoiceC
         _invoiceRepository.Delete(invoice);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _cacheService.RemoveAsync($"Finance:Invoice:{invoice.Id}", cancellationToken);
-        await _cacheService.RemoveByPrefixAsync("Finance:Invoices", cancellationToken);
+        await _cacheService.RemoveAsync(CacheKeys.Finance.InvoiceById(invoice.Id), cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Finance.InvoicesPrefix(), cancellationToken);
 
         return true;
     }

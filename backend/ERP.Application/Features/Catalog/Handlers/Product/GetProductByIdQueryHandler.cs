@@ -18,20 +18,19 @@ public sealed class GetProductByIdQueryHandler(
 {
     public async Task<ProductDto?> Handle(GetProductByIdQuery request, CancellationToken cancellationToken)
     {
-        var cacheKey = $"Catalog:Product:{request.Id}";
+        var cacheKey = CacheKeys.Catalog.ProductById(request.Id);
         var expiration = TimeSpan.FromMinutes(cacheSettings.Value.FrequentDataExpirationMinutes);
 
         return await cacheService.GetOrCreateAsync(
             cacheKey,
             async (ct) =>
             {
-                var product = await productRepository.GetByIdWithCategoryAsync(request.Id, cancellationToken);
+                var product = await productRepository.GetByIdWithCategoryAsync(request.Id, ct);
                 return product is null ? null : new ProductDto(product.Id, product.Name, product.Sku,
                     product.CategoryId, product.Category?.Name ?? string.Empty, product.UnitPrice.Amount, product.CostPrice.Amount,
                     product.StockQuantity, product.ReorderLevel);
             },
             expiration,
-            true,
             cancellationToken);
     }
 }

@@ -32,8 +32,7 @@ public sealed class GetOrdersQueryHandler : IRequestHandler<GetOrdersQuery, Page
 
     public async Task<PagedResult<OrderDto>> Handle(GetOrdersQuery request, CancellationToken cancellationToken)
     {
-        var page = Math.Max(1, request.Page);
-        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+        var (page, pageSize) = PagedResult<OrderDto>.NormalizePaging(request.Page, request.PageSize);
         var custPart = request.CustomerId.HasValue ? request.CustomerId.Value.ToString() : "all";
         var statPart = !string.IsNullOrWhiteSpace(request.Status) ? request.Status : "all";
         var searchPart = !string.IsNullOrWhiteSpace(request.Search) ? request.Search.Trim() : "none";
@@ -84,7 +83,6 @@ public sealed class GetOrdersQueryHandler : IRequestHandler<GetOrdersQuery, Page
                 ));
             },
             expiration,
-            false,
             cancellationToken);
     }
 }

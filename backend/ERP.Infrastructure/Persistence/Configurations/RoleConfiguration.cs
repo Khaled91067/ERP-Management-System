@@ -1,27 +1,22 @@
-
 namespace ERP.Infrastructure.Persistence.Configurations
 {
-    using ERP.Domain.Identity.Roles;
+    using ERP.Infrastructure.Identity;
 
     using Microsoft.EntityFrameworkCore;
     using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-    public class RoleConfiguration : IEntityTypeConfiguration<Role>
+    public class RoleConfiguration : IEntityTypeConfiguration<ApplicationRole>
     {
-        public void Configure(EntityTypeBuilder<Role> builder)
+        public void Configure(EntityTypeBuilder<ApplicationRole> builder)
         {
-            builder.Property(r => r.Name)
-                .IsRequired()
-                .HasMaxLength(100);
-
-            builder.HasIndex(r => r.Name)
-                .IsUnique();
-
             builder.Property(r => r.Permissions)
-                .IsRequired();
+                .IsRequired()
+                .HasDefaultValue("[]");
 
-            builder.Navigation(r => r.Users)
-                .UsePropertyAccessMode(PropertyAccessMode.Field);
+            builder.HasIndex(r => r.NormalizedName)
+                .HasDatabaseName("RoleNameIndex")
+                .IsUnique()
+                .HasFilter("[NormalizedName] IS NOT NULL AND [IsDeleted] = 0");
         }
     }
 }

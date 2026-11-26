@@ -49,7 +49,6 @@ public sealed class GetSupplierByIdQueryHandler : IRequestHandler<GetSupplierByI
                     supplier.PaymentTerms);
             },
             expiration,
-            true,
             cancellationToken);
     }
 }

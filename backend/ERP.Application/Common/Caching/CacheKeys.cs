@@ -10,6 +10,8 @@ public static class CacheKeys
             => $"{ProductsPrefix()}:Search={searchPart}:Category={categoryPart}:Page={page}:Size={pageSize}";
         public static string CategoryById(int id) => $"Catalog:Category:{id}";
         public static string CategoriesPrefix() => "Catalog:Categories";
+        public static string CategoriesList(string searchPart, int page, int pageSize)
+            => $"{CategoriesPrefix()}:Search={searchPart}:Page={page}:Size={pageSize}";
     }
 
     public static class Sales
@@ -30,7 +32,6 @@ public static class CacheKeys
         public static string SuppliersPrefix() => "Purchasing:Suppliers";
         public static string SuppliersList(string searchPart, int page, int pageSize)
             => $"{SuppliersPrefix()}:Search={searchPart}:Page={page}:Size={pageSize}";
-        public static string PurchaseOrderById(int id) => $"PO:PurchaseOrder:{id}";
         public static string PurchaseOrdersPrefix() => "PO:PurchaseOrders";
         public static string PurchaseOrdersList(string supPart, string statPart, string searchPart, int page, int pageSize)
             => $"{PurchaseOrdersPrefix()}:Sup={supPart}:Stat={statPart}:Search={searchPart}:Page={page}:Size={pageSize}";
@@ -51,5 +52,7 @@ public static class CacheKeys
         public static string EmployeesList(string depPart, string searchPart, int page, int pageSize)
             => $"{EmployeesPrefix()}:Dep={depPart}:Search={searchPart}:Page={page}:Size={pageSize}";
         public static string DepartmentsPrefix() => "HR:Departments";
+        public static string DepartmentsList(string searchPart, int page, int pageSize)
+            => $"{DepartmentsPrefix()}:Search={searchPart}:Page={page}:Size={pageSize}";
     }
 }

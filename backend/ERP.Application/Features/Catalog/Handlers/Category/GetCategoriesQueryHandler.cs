@@ -20,7 +20,9 @@ public sealed class GetCategoriesQueryHandler(
 {
     public async Task<PagedResult<CategoryDto>> Handle(GetCategoriesQuery request, CancellationToken cancellationToken)
     {
-        var cacheKey = $"Catalog:Categories:Search={request.Search?.Trim() ?? "none"}:Page={request.Page}:Size={request.PageSize}";
+        var (page, pageSize) = PagedResult<CategoryDto>.NormalizePaging(request.Page, request.PageSize);
+        var searchPart = !string.IsNullOrWhiteSpace(request.Search) ? request.Search.Trim() : "none";
+        var cacheKey = CacheKeys.Catalog.CategoriesList(searchPart, page, pageSize);
         var expiration = TimeSpan.FromMinutes(cacheSettings.Value.ReferenceDataExpirationMinutes);
 
         return await cacheService.GetOrCreateAsync(
@@ -39,14 +41,13 @@ public sealed class GetCategoriesQueryHandler(
                     options.Filters.Add(c => c.Name.Contains(search));
                 }
 
-                var pagedCategories = await categoryRepository.GetPagedAsync(options, request.Page, request.PageSize, ct);
+                var pagedCategories = await categoryRepository.GetPagedAsync(options, page, pageSize, ct);
 
                 return pagedCategories.Map(category => new CategoryDto(
                     category.Id,
                     category.Name));
             },
             expiration,
-            false,
             cancellationToken);
     }
 }

@@ -17,9 +17,6 @@ namespace ERP.Infrastructure.Persistence.Configurations
             builder.HasIndex(c => c.Name)
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-
-            builder.Navigation(c => c.Products)
-                .UsePropertyAccessMode(PropertyAccessMode.Field);
         }
     }
 }

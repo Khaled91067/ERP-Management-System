@@ -3,6 +3,7 @@ namespace ERP.Application.Features.PurchaseOrders.Handlers;
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.PurchaseOrders.Commands;
 
 using MediatR;
@@ -34,8 +35,7 @@ public sealed class DeletePurchaseOrderCommandHandler : IRequestHandler<DeletePu
         _repository.Delete(purchaseOrder);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _cacheService.RemoveAsync($"PO:PurchaseOrder:{purchaseOrder.Id}", cancellationToken);
-        await _cacheService.RemoveByPrefixAsync("PO:PurchaseOrders", cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Purchasing.PurchaseOrdersPrefix(), cancellationToken);
 
         return true;
     }

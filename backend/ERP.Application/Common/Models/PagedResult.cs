@@ -11,7 +11,7 @@ public class PagedResult<T>
     public int Page { get; }
     public int PageSize { get; }
     public int TotalCount { get; }
-    public int TotalPages => (int)Math.Ceiling(TotalCount / (double)(PageSize > 0 ? PageSize : 1));
+    public int TotalPages => (int)Math.Ceiling(TotalCount / (double)PageSize);
     public bool HasPreviousPage => Page > 1;
     public bool HasNextPage => Page < TotalPages;
 
@@ -22,6 +22,9 @@ public class PagedResult<T>
         Page = page <= 0 ? 1 : page;
         PageSize = pageSize <= 0 ? 20 : pageSize;
     }
+
+    public static (int Page, int PageSize) NormalizePaging(int page, int pageSize)
+        => (Math.Max(1, page), Math.Clamp(pageSize, 1, 100));
 
     public PagedResult<TTarget> Map<TTarget>(Func<T, TTarget> selector)
     {

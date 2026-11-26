@@ -39,6 +39,8 @@ public sealed class GetPurchaseOrderByIdQueryHandler : IRequestHandler<GetPurcha
                 l.Product?.Name ?? string.Empty,
                 l.Quantity,
                 l.UnitCost.Amount,
-                l.Quantity * l.UnitCost.Amount)).ToList());
+                l.Quantity * l.UnitCost.Amount)).ToList(),
+            purchaseOrder.ApprovedByUserId,
+            purchaseOrder.ReceivedByUserId);
     }
 }

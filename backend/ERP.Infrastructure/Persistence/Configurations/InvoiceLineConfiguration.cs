@@ -2,7 +2,6 @@
 namespace ERP.Infrastructure.Persistence.Configurations
 {
     using ERP.Domain.Sales.Invoices;
-    using ERP.Domain.Shared.ValueObjects;
 
     using Microsoft.EntityFrameworkCore;
     using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -14,10 +13,6 @@ namespace ERP.Infrastructure.Persistence.Configurations
             builder.Property(il => il.Description)
                    .IsRequired()
                    .HasMaxLength(500);
-
-            builder.Property(il => il.UnitPrice)
-                   .HasConversion(m => m.Amount, v => new Money(v))
-                   .HasPrecision(18, 2);
 
             builder.Property(il => il.TaxRate)
                    .HasPrecision(5, 2);

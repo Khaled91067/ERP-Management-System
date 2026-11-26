@@ -1,7 +1,12 @@
-
 namespace ERP.Infrastructure.Caching;
 
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
 
 using ERP.Application.Abstractions.Caching;
 
@@ -9,7 +14,7 @@ using Microsoft.Extensions.Logging;
 
 using StackExchange.Redis;
 
-public class RedisCacheService : ICacheService
+public sealed class RedisCacheService : ICacheService, IDisposable
 {
     private readonly IConnectionMultiplexer _connectionMultiplexer;
     private readonly ILogger<RedisCacheService> _logger;
@@ -23,25 +28,25 @@ public class RedisCacheService : ICacheService
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             PropertyNameCaseInsensitive = true,
-            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
-        _jsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+        _jsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     }
 
     private IDatabase Database => _connectionMultiplexer.GetDatabase();
 
-    public async Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
+    private async Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
     {
         try
         {
             var cachedValue = await Database.StringGetAsync(key);
             if (cachedValue.IsNullOrEmpty)
             {
-                _logger.LogInformation("Cache miss for key: {CacheKey}", key);
+                _logger.LogDebug("Cache miss for key: {CacheKey}", key);
                 return default;
             }
 
-            _logger.LogInformation("Cache hit for key: {CacheKey}", key);
+            _logger.LogDebug("Cache hit for key: {CacheKey}", key);
             return JsonSerializer.Deserialize<T>(cachedValue.ToString(), _jsonSerializerOptions);
         }
         catch (Exception ex)
@@ -51,13 +56,13 @@ public class RedisCacheService : ICacheService
         }
     }
 
-    public async Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
+    private async Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
     {
         try
         {
             var serializedValue = JsonSerializer.Serialize(value, _jsonSerializerOptions);
             await Database.StringSetAsync(key, serializedValue, expiration);
-            _logger.LogInformation("Cache set for key: {CacheKey}", key);
+            _logger.LogDebug("Cache set for key: {CacheKey}", key);
         }
         catch (Exception ex)
         {
@@ -70,7 +75,7 @@ public class RedisCacheService : ICacheService
         try
         {
             await Database.KeyDeleteAsync(key);
-            _logger.LogInformation("Cache removed for key: {CacheKey}", key);
+            _logger.LogDebug("Cache removed for key: {CacheKey}", key);
         }
         catch (Exception ex)
         {
@@ -96,7 +101,7 @@ public class RedisCacheService : ICacheService
             if (keys.Count > 0)
             {
                 await Database.KeyDeleteAsync(keys.ToArray());
-                _logger.LogInformation("Cache removed {Count} keys with prefix: {PrefixKey}", keys.Count, prefixKey);
+                _logger.LogDebug("Cache removed {Count} keys with prefix: {PrefixKey}", keys.Count, prefixKey);
             }
         }
         catch (Exception ex)
@@ -105,7 +110,11 @@ public class RedisCacheService : ICacheService
         }
     }
 
-    public async Task<T> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan? expiration = null, bool cacheNullValue = false, CancellationToken cancellationToken = default)
+    public async Task<T> GetOrCreateAsync<T>(
+        string key,
+        Func<CancellationToken, Task<T>> factory,
+        TimeSpan? expiration = null,
+        CancellationToken cancellationToken = default)
     {
         var cachedResult = await GetAsync<T>(key, cancellationToken);
         if (cachedResult is not null)
@@ -114,12 +123,17 @@ public class RedisCacheService : ICacheService
         }
 
         var result = await factory(cancellationToken);
-        
-        if (result is not null || cacheNullValue)
+
+        if (result is not null)
         {
             await SetAsync(key, result, expiration, cancellationToken);
         }
 
         return result;
+    }
+
+    public void Dispose()
+    {
+        _connectionMultiplexer.Dispose();
     }
 }

@@ -1,5 +1,4 @@
-
-namespace ERP.Infrastructure.Persistence.Repositories;
+namespace ERP.Infrastructure.Repositories;
 
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,31 +6,20 @@ using System.Threading.Tasks;
 using ERP.Application.Abstractions.Repositories;
 using ERP.Domain.Sales.Customers;
 using ERP.Infrastructure.Persistence;
-using ERP.Infrastructure.Repositories;
 
 using Microsoft.EntityFrameworkCore;
 
-public sealed class CustomerRepository
-    : GenericRepository<Customer>,
-      ICustomerRepository
+public sealed class CustomerRepository : GenericRepository<Customer>, ICustomerRepository
 {
-    private readonly AppDbContext _context;
-
-    public CustomerRepository(AppDbContext context)
-        : base(context)
+    public CustomerRepository(AppDbContext context) : base(context)
     {
-        _context = context;
     }
 
-    public async Task<Customer?> GetByIdWithOrdersAndInvoicesAsync(
-        int id,
+    public async Task<bool> HasOrdersOrInvoicesAsync(
+        int customerId,
         CancellationToken cancellationToken = default)
     {
-        return await _context.Customers
-            .Include(c => c.Orders)
-            .Include(c => c.Invoices)
-            .FirstOrDefaultAsync(
-                c => c.Id == id,
-                cancellationToken);
+        return await _context.Orders.AnyAsync(o => o.CustomerId == customerId, cancellationToken)
+            || await _context.Invoices.AnyAsync(i => i.CustomerId == customerId, cancellationToken);
     }
 }

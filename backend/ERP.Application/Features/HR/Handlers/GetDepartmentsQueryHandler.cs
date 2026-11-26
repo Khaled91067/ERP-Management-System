@@ -31,8 +31,9 @@ public sealed class GetDepartmentsQueryHandler : IRequestHandler<GetDepartmentsQ
 
     public async Task<PagedResult<DepartmentDto>> Handle(GetDepartmentsQuery request, CancellationToken cancellationToken)
     {
+        var (page, pageSize) = PagedResult<DepartmentDto>.NormalizePaging(request.Page, request.PageSize);
         var searchPart = !string.IsNullOrWhiteSpace(request.Search) ? request.Search.Trim() : "none";
-        var cacheKey = $"HR:Departments:Search={searchPart}:Page={request.Page}:Size={request.PageSize}";
+        var cacheKey = CacheKeys.HR.DepartmentsList(searchPart, page, pageSize);
         var expiration = TimeSpan.FromMinutes(_cacheSettings.Value.ReferenceDataExpirationMinutes);
 
         return await _cacheService.GetOrCreateAsync(
@@ -52,7 +53,7 @@ public sealed class GetDepartmentsQueryHandler : IRequestHandler<GetDepartmentsQ
                     options.Filters.Add(d => d.Name.Contains(search));
                 }
 
-                var pagedDepartments = await _departmentRepository.GetPagedAsync(options, request.Page, request.PageSize, ct);
+                var pagedDepartments = await _departmentRepository.GetPagedAsync(options, page, pageSize, ct);
 
                 return pagedDepartments.Map(d => new DepartmentDto(
                     d.Id,
@@ -60,7 +61,6 @@ public sealed class GetDepartmentsQueryHandler : IRequestHandler<GetDepartmentsQ
                     d.Employees.Count));
             },
             expiration,
-            false,
             cancellationToken);
     }
 }

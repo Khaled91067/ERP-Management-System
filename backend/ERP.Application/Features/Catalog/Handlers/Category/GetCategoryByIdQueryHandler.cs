@@ -18,7 +18,7 @@ public sealed class GetCategoryByIdQueryHandler(
 {
     public async Task<CategoryDto?> Handle(GetCategoryByIdQuery request, CancellationToken cancellationToken)
     {
-        var cacheKey = $"Catalog:Category:{request.Id}";
+        var cacheKey = CacheKeys.Catalog.CategoryById(request.Id);
         var expiration = TimeSpan.FromMinutes(cacheSettings.Value.ReferenceDataExpirationMinutes);
 
         return await cacheService.GetOrCreateAsync(
@@ -29,7 +29,6 @@ public sealed class GetCategoryByIdQueryHandler(
                 return category is null ? null : new CategoryDto(category.Id, category.Name);
             },
             expiration,
-            true,
             cancellationToken);
     }
 }

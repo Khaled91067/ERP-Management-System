@@ -1,4 +1,3 @@
-
 namespace ERP.Application.Abstractions.Repositories;
 
 using System.Threading;
@@ -8,8 +7,11 @@ using ERP.Domain.HR.Departments;
 
 public interface IDepartmentRepository : IGenericRepository<Department>
 {
-    Task<Department?> GetByIdWithEmployeesAsync(
-        int id,
+    Task<bool> ExistsByNameAsync(
+        string name,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> HasEmployeesAsync(
+        int departmentId,
         CancellationToken cancellationToken = default);
 }
-

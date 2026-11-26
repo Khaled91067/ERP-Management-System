@@ -4,6 +4,7 @@ namespace ERP.Application.Features.Catalog.Handlers;
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Catalog.Commands;
 
 using MediatR;
@@ -39,8 +40,8 @@ public sealed class AdjustStockCommandHandler : IRequestHandler<AdjustStockComma
         _productRepository.Update(product);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _cacheService.RemoveAsync($"Catalog:Product:{product.Id}", cancellationToken);
-        await _cacheService.RemoveByPrefixAsync("Catalog:Products", cancellationToken);
+        await _cacheService.RemoveAsync(CacheKeys.Catalog.ProductById(product.Id), cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Catalog.ProductsPrefix(), cancellationToken);
 
         return true;
     }

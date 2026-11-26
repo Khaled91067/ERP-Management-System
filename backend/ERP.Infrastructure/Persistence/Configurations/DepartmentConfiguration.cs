@@ -18,9 +18,6 @@ namespace ERP.Infrastructure.Persistence.Configurations
             builder.HasIndex(d => d.Name)
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-
-            builder.Navigation(d => d.Employees)
-                .UsePropertyAccessMode(PropertyAccessMode.Field);
         }
     }
 }

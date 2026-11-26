@@ -2,7 +2,7 @@
 namespace ERP.Infrastructure.Persistence.Configurations
 {
     using ERP.Domain.Purchasing.PurchaseOrders;
-    using ERP.Domain.Shared.ValueObjects;
+    using ERP.Infrastructure.Identity;
 
     using Microsoft.EntityFrameworkCore;
     using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -13,13 +13,6 @@ namespace ERP.Infrastructure.Persistence.Configurations
         public void Configure(
             EntityTypeBuilder<PurchaseOrder> builder)
         {
-            builder.Property(po => po.ExpectedDelivery)
-                   .IsRequired();
-
-            builder.Property(po => po.TotalAmount)
-                   .HasConversion(m => m.Amount, v => new Money(v))
-                   .HasPrecision(18, 2);
-
             builder.Property(po => po.Status)
                 .HasConversion<string>()
                 .HasMaxLength(50);
@@ -29,19 +22,23 @@ namespace ERP.Infrastructure.Persistence.Configurations
                 .HasForeignKey(po => po.SupplierId)
                 .OnDelete(DeleteBehavior.NoAction);
 
+            builder.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(po => po.ApprovedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(po => po.ReceivedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             builder.HasMany(po => po.PurchaseOrderLines)
                 .WithOne(pl => pl.PurchaseOrder)
                 .HasForeignKey(pl => pl.PurchaseOrderId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            builder.Navigation(po => po.PurchaseOrderLines)
-                .UsePropertyAccessMode(
-                    PropertyAccessMode.Field);
-
             builder.Property(po => po.RowVersion)
                 .IsRowVersion();
-
-
         }
     }
 }

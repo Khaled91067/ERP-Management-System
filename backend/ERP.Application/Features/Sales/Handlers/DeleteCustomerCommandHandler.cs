@@ -1,12 +1,9 @@
 namespace ERP.Application.Features.Sales.Handlers;
 
-using ERP.Application.Abstractions.Caching;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-
 using ERP.Application.Abstractions;
+using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Sales.Commands;
 using ERP.Domain.Shared.Exceptions;
 
@@ -16,6 +13,7 @@ public sealed class DeleteCustomerCommandHandler : IRequestHandler<DeleteCustome
 {
     private readonly ICustomerRepository _customerRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ICacheService _cacheService;
 
     public DeleteCustomerCommandHandler(
         ICustomerRepository customerRepository,
@@ -27,15 +25,13 @@ public sealed class DeleteCustomerCommandHandler : IRequestHandler<DeleteCustome
         _cacheService = cacheService;
     }
 
-    private readonly ICacheService _cacheService;
-
     public async Task<bool> Handle(DeleteCustomerCommand request, CancellationToken cancellationToken)
     {
-        var customer = await _customerRepository.GetByIdWithOrdersAndInvoicesAsync(request.Id, cancellationToken);
+        var customer = await _customerRepository.GetByIdAsync(request.Id, cancellationToken);
         if (customer is null)
             return false;
 
-        if (customer.Orders.Any() || customer.Invoices.Any())
+        if (await _customerRepository.HasOrdersOrInvoicesAsync(customer.Id, cancellationToken))
         {
             throw new BusinessRuleValidationException($"Cannot delete customer '{customer.Name}' because they have associated orders or invoices.");
         }
@@ -43,8 +39,8 @@ public sealed class DeleteCustomerCommandHandler : IRequestHandler<DeleteCustome
         _customerRepository.Delete(customer);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _cacheService.RemoveAsync($"Sales:Customer:{customer.Id}", cancellationToken);
-        await _cacheService.RemoveByPrefixAsync("Sales:Customers", cancellationToken);
+        await _cacheService.RemoveAsync(CacheKeys.Sales.CustomerById(customer.Id), cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Sales.CustomersPrefix(), cancellationToken);
 
         return true;
     }

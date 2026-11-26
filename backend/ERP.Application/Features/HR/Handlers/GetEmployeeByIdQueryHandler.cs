@@ -31,14 +31,14 @@ public sealed class GetEmployeeByIdQueryHandler : IRequestHandler<GetEmployeeByI
 
     public async Task<EmployeeDto?> Handle(GetEmployeeByIdQuery request, CancellationToken cancellationToken)
     {
-        var cacheKey = $"HR:Employee:{request.Id}";
+        var cacheKey = CacheKeys.HR.EmployeeById(request.Id);
         var expiration = TimeSpan.FromMinutes(_cacheSettings.Value.FrequentDataExpirationMinutes);
 
         return await _cacheService.GetOrCreateAsync(
             cacheKey,
             async (ct) =>
             {
-                var employee = await _employeeRepository.GetByIdWithDepartmentAsync(request.Id, cancellationToken);
+                var employee = await _employeeRepository.GetByIdWithDepartmentAsync(request.Id, ct);
                 if (employee is null)
                     return null;
 
@@ -55,7 +55,6 @@ public sealed class GetEmployeeByIdQueryHandler : IRequestHandler<GetEmployeeByI
                     employee.Salary.Amount);
             },
             expiration,
-            true,
             cancellationToken);
     }
 }

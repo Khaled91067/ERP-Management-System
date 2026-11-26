@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Catalog.Commands;
 using ERP.Domain.Shared.Exceptions;
 using MediatR;
@@ -25,8 +26,8 @@ public sealed class DeleteCategoryCommandHandler(
         categoryRepository.Delete(category);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await cacheService.RemoveAsync($"Catalog:Category:{category.Id}", cancellationToken);
-        await cacheService.RemoveByPrefixAsync("Catalog:Categories", cancellationToken);
+        await cacheService.RemoveAsync(CacheKeys.Catalog.CategoryById(category.Id), cancellationToken);
+        await cacheService.RemoveByPrefixAsync(CacheKeys.Catalog.CategoriesPrefix(), cancellationToken);
 
         return true;
     }

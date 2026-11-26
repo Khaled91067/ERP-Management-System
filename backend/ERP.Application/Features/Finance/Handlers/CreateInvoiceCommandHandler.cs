@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using global::ERP.Application.Abstractions;
 using global::ERP.Application.Abstractions.Repositories;
+using global::ERP.Application.Common.Caching;
 using global::ERP.Application.Features.Finance.Commands;
 using global::ERP.Domain.Sales.Invoices;
 using global::ERP.Domain.Shared.Exceptions;
@@ -67,7 +68,7 @@ public sealed class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceC
         _invoiceRepository.Add(invoice);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _cacheService.RemoveByPrefixAsync("Finance:Invoices", cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Finance.InvoicesPrefix(), cancellationToken);
 
         return invoice.Id;
     }

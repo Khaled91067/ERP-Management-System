@@ -13,7 +13,7 @@ namespace ERP.Infrastructure.Repositories
 
     public class GenericRepository<T> : IGenericRepository<T> where T : class
     {
-        private readonly AppDbContext _context;
+        protected readonly AppDbContext _context;
         private readonly DbSet<T> _dbSet;
 
         public GenericRepository(AppDbContext context)
@@ -32,82 +32,24 @@ namespace ERP.Infrastructure.Repositories
             _dbSet.Remove(entity);
         }
 
-        public async Task<IEnumerable<T>> GetAllAsync(QueryOptions<T>? options = null, CancellationToken cancellationToken = default)
+        public async Task<ERP.Application.Common.Models.PagedResult<T>> GetPagedAsync(QueryOptions<T>? options = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
         {
             IQueryable<T> query = _dbSet;
 
-            if (options?.AsNoTracking == true)
-            {
-                query = query.AsNoTracking();
-            }
-
             if (options != null)
             {
-                if (options.IncludeDeleted)
+                if (options.AsNoTracking)
                 {
-                    query = query.IgnoreQueryFilters();
-                }
-
-                foreach (var filter in options.Filters)
-                {
-                    query = query.Where(filter);
+                    query = query.AsNoTracking();
                 }
 
                 foreach (var include in options.Includes)
                 {
                     query = query.Include(include);
                 }
-
-                if (options.OrderBy != null)
-                {
-                    query = options.OrderBy(query);
-                }
             }
 
-            return await query.ToListAsync(cancellationToken);
-        }
-
-        public async Task<ERP.Application.Common.Models.PagedResult<T>> GetPagedAsync(QueryOptions<T>? options = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
-        {
-            page = Math.Max(1, page);
-            pageSize = Math.Clamp(pageSize, 1, 100);
-
-            if (options?.OrderBy == null)
-            {
-                throw new InvalidOperationException(
-                    "Paged queries require an OrderBy clause.");
-            }
-
-            IQueryable<T> query = _dbSet;
-
-            if (options.AsNoTracking)
-            {
-                query = query.AsNoTracking();
-            }
-
-            if (options.IncludeDeleted)
-            {
-                query = query.IgnoreQueryFilters();
-            }
-
-            foreach (var filter in options.Filters)
-            {
-                query = query.Where(filter);
-            }
-
-            foreach (var include in options.Includes)
-            {
-                query = query.Include(include);
-            }
-
-            query = options.OrderBy(query);
-            var totalCount = await query.CountAsync(cancellationToken);
-            var items = await query
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync(cancellationToken);
-
-            return new ERP.Application.Common.Models.PagedResult<T>(items, totalCount, page, pageSize);
+            return await query.ToPagedResultAsync(options, page, pageSize, cancellationToken);
         }
 
         public async Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default)

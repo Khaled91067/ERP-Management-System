@@ -11,8 +11,6 @@ namespace ERP.Application.Abstractions.Repositories
 
         public List<Expression<Func<T, object?>>> Includes { get; set; } = new();
 
-        public bool IncludeDeleted { get; set; } = false;
-
         public bool AsNoTracking { get; set; } = false;
 
         public Func<IQueryable<T>, IOrderedQueryable<T>>? OrderBy { get; set; }

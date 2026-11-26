@@ -22,8 +22,7 @@ public sealed class GetProductsQueryHandler(
 {
     public async Task<PagedResult<ProductDto>> Handle(GetProductsQuery request, CancellationToken cancellationToken)
     {
-        var page = Math.Max(1, request.Page);
-        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+        var (page, pageSize) = PagedResult<ProductDto>.NormalizePaging(request.Page, request.PageSize);
         var searchPart = request.Search?.Trim() ?? "none";
         var categoryPart = request.CategoryId.HasValue ? request.CategoryId.Value.ToString() : "all";
         var cacheKey = CacheKeys.Catalog.ProductsList(searchPart, categoryPart, page, pageSize);
@@ -55,7 +54,6 @@ public sealed class GetProductsQueryHandler(
                 return pagedProducts.Map(ToDto);
             },
             expiration,
-            false,
             cancellationToken);
     }
 

@@ -2,18 +2,17 @@ namespace ERP.Infrastructure.Repositories;
 
 using System.Threading;
 using System.Threading.Tasks;
+
 using ERP.Application.Abstractions.Repositories;
 using ERP.Domain.Catalog.Products;
 using ERP.Infrastructure.Persistence;
+
 using Microsoft.EntityFrameworkCore;
 
 public sealed class ProductRepository : GenericRepository<Product>, IProductRepository
 {
-    private readonly AppDbContext _context;
-
     public ProductRepository(AppDbContext context) : base(context)
     {
-        _context = context;
     }
 
     public Task<Product?> GetBySkuAsync(string sku, CancellationToken cancellationToken = default) =>

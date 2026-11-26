@@ -8,7 +8,6 @@ namespace ERP.Infrastructure.Persistence
     using ERP.Domain.Catalog.Products;
     using ERP.Domain.HR.Departments;
     using ERP.Domain.HR.Employees;
-    using ERP.Domain.Identity.Roles;
     using ERP.Domain.Identity.Users;
     using ERP.Domain.Purchasing.PurchaseOrders;
     using ERP.Domain.Purchasing.Suppliers;
@@ -16,10 +15,15 @@ namespace ERP.Infrastructure.Persistence
     using ERP.Domain.Sales.Invoices;
     using ERP.Domain.Sales.Orders;
     using ERP.Domain.Shared.Abstractions;
+    using ERP.Domain.Shared.ValueObjects;
+    using ERP.Infrastructure.Identity;
 
+    using Microsoft.AspNetCore.Identity;
+    using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
     using Microsoft.EntityFrameworkCore;
+    using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
-    public class AppDbContext : DbContext
+    public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, int>
     {
         private readonly ICurrentUserService? _currentUserService;
 
@@ -41,14 +45,41 @@ namespace ERP.Infrastructure.Persistence
         public DbSet<Product> Products { get; set; }
         public DbSet<PurchaseOrderLine> PurchaseOrderLines { get; set; }
         public DbSet<PurchaseOrder> PurchaseOrders { get; set; }
-        public DbSet<Role> Roles { get; set; }
         public DbSet<Supplier> Suppliers { get; set; }
-        public DbSet<User> Users { get; set; }
-        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<RefreshToken> RefreshTokens { get; set; }
+
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            base.ConfigureConventions(configurationBuilder);
+
+            configurationBuilder.Properties<Money>()
+                .HaveConversion<MoneyConverter>()
+                .HavePrecision(18, 2);
+
+            configurationBuilder.Properties<Email>()
+                .HaveConversion<EmailConverter>()
+                .HaveMaxLength(256);
+        }
+
+        private sealed class MoneyConverter() : ValueConverter<Money, decimal>(
+            m => m.Amount,
+            v => new Money(v));
+
+        private sealed class EmailConverter() : ValueConverter<Email, string>(
+            e => e.Value,
+            v => new Email(v));
        
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<ApplicationUser>().ToTable("Users");
+            modelBuilder.Entity<ApplicationRole>().ToTable("Roles");
+            modelBuilder.Entity<IdentityUserRole<int>>().ToTable("UserRoles");
+            modelBuilder.Entity<IdentityUserClaim<int>>().ToTable("UserClaims");
+            modelBuilder.Entity<IdentityUserLogin<int>>().ToTable("UserLogins");
+            modelBuilder.Entity<IdentityRoleClaim<int>>().ToTable("RoleClaims");
+            modelBuilder.Entity<IdentityUserToken<int>>().ToTable("UserTokens");
 
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 

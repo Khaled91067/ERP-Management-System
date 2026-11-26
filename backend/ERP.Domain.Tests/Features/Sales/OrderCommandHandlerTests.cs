@@ -12,6 +12,7 @@ using ERP.Application.Common.Models;
 using ERP.Application.Features.Sales.Commands;
 using ERP.Application.Features.Sales.Handlers;
 using ERP.Domain.Catalog.Products;
+using ERP.Domain.Sales.Customers;
 using ERP.Domain.Sales.Orders;
 using ERP.Domain.Shared.Exceptions;
 using FluentAssertions;
@@ -19,6 +20,101 @@ using Xunit;
 
 public class OrderCommandHandlerTests
 {
+    [Fact]
+    public async Task CreateOrderCommandHandler_EnforcesCatalogUnitPrice_IgnoringClientSuppliedUnitPrice()
+    {
+        // Arrange
+        var customer = new Customer("Acme Corp", "acme@example.com");
+        typeof(Customer).GetProperty(nameof(Customer.Id))!.SetValue(customer, 1);
+
+        var product = new Product("Server", "SRV-001", 1, unitPrice: 1250m, costPrice: 900m, reorderLevel: 2);
+        product.IncreaseStock(10);
+        typeof(Product).GetProperty(nameof(Product.Id))!.SetValue(product, 1);
+
+        var orderRepo = new FakeOrderRepository();
+        var customerRepo = new FakeCustomerRepository(customer);
+        var productRepo = new FakeProductRepository(product);
+        var unitOfWork = new FakeUnitOfWork();
+        var cacheService = new FakeCacheService();
+
+        var handler = new CreateOrderCommandHandler(orderRepo, customerRepo, productRepo, unitOfWork, cacheService);
+        var command = new CreateOrderCommand(
+            CustomerId: 1,
+            PaymentMethod: PaymentMethod.CreditCard,
+            ShippingAddress: "123 Main St",
+            Lines: [new CreateOrderLineCommand(ProductId: 1, Quantity: 2, UnitPrice: 0.01m, DiscountPercentage: 10m)]);
+
+        // Act
+        await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        var createdOrder = orderRepo.Orders.Single();
+        var line = createdOrder.OrderLines.Single();
+        line.UnitPrice.Amount.Should().Be(1250m);
+        // 2 * 1250 = 2500, minus 10% = 2250
+        createdOrder.TotalAmount.Amount.Should().Be(2250m);
+        product.StockQuantity.Should().Be(8);
+        unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task CreateOrderCommandHandler_WhenProductIsSoftDeleted_ThrowsNotFoundException()
+    {
+        // Arrange
+        var customer = new Customer("Acme Corp", "acme@example.com");
+        typeof(Customer).GetProperty(nameof(Customer.Id))!.SetValue(customer, 1);
+
+        var product = new Product("Deleted Item", "DEL-001", 1, unitPrice: 100m, costPrice: 50m, reorderLevel: 1);
+        product.IncreaseStock(5);
+        product.IsDeleted = true;
+        typeof(Product).GetProperty(nameof(Product.Id))!.SetValue(product, 1);
+
+        var orderRepo = new FakeOrderRepository();
+        var customerRepo = new FakeCustomerRepository(customer);
+        var productRepo = new FakeProductRepository(product);
+        var unitOfWork = new FakeUnitOfWork();
+        var cacheService = new FakeCacheService();
+
+        var handler = new CreateOrderCommandHandler(orderRepo, customerRepo, productRepo, unitOfWork, cacheService);
+        var command = new CreateOrderCommand(
+            1,
+            PaymentMethod.Cash,
+            "123 Main St",
+            [new CreateOrderLineCommand(1, 1, 100m)]);
+
+        // Act
+        var act = () => handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<NotFoundException>();
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task CreateOrderCommandHandler_WhenProductIsMissing_ThrowsNotFoundException()
+    {
+        // Arrange
+        var customer = new Customer("Acme Corp", "acme@example.com");
+        typeof(Customer).GetProperty(nameof(Customer.Id))!.SetValue(customer, 1);
+
+        var handler = new CreateOrderCommandHandler(
+            new FakeOrderRepository(),
+            new FakeCustomerRepository(customer),
+            new FakeProductRepository(),
+            new FakeUnitOfWork(),
+            new FakeCacheService());
+
+        var command = new CreateOrderCommand(
+            1,
+            PaymentMethod.Cash,
+            "123 Main St",
+            [new CreateOrderLineCommand(999, 1, 100m)]);
+
+        // Act & Assert
+        await FluentActions.Invoking(() => handler.Handle(command, CancellationToken.None))
+            .Should().ThrowAsync<NotFoundException>();
+    }
+
     [Fact]
     public async Task UpdateOrderStatusCommandHandler_WhenCancelled_RestoresProductStockAndInvalidatesCache()
     {
@@ -139,14 +235,13 @@ public class OrderCommandHandlerTests
             }
         }
 
+        public IReadOnlyList<Order> Orders => _orders;
+
         public Task<Order?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
             => Task.FromResult(_orders.FirstOrDefault(x => x.Id == id));
 
         public Task<Order?> GetByIdWithLinesAsync(int id, CancellationToken cancellationToken = default)
             => Task.FromResult(_orders.FirstOrDefault(x => x.Id == id));
-
-        public Task<IEnumerable<Order>> GetAllAsync(QueryOptions<Order>? options = null, CancellationToken cancellationToken = default)
-            => Task.FromResult<IEnumerable<Order>>(_orders);
 
         public Task<PagedResult<Order>> GetPagedAsync(QueryOptions<Order>? options = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
             => Task.FromResult(new PagedResult<Order>(_orders, _orders.Count, page, pageSize));
@@ -172,15 +267,32 @@ public class OrderCommandHandlerTests
         public Task<Product?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
             => Task.FromResult(_products.FirstOrDefault(x => x.Id == id));
 
-        public Task<IEnumerable<Product>> GetAllAsync(QueryOptions<Product>? options = null, CancellationToken cancellationToken = default)
-            => Task.FromResult<IEnumerable<Product>>(_products);
-
         public Task<PagedResult<Product>> GetPagedAsync(QueryOptions<Product>? options = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
             => Task.FromResult(new PagedResult<Product>(_products, _products.Count, page, pageSize));
 
         public void Add(Product entity) => _products.Add(entity);
         public void Update(Product entity) { }
         public void Delete(Product entity) => _products.Remove(entity);
+    }
+
+    private sealed class FakeCustomerRepository : IGenericRepository<Customer>
+    {
+        private readonly List<Customer> _customers = new();
+
+        public FakeCustomerRepository(params Customer[] customers)
+        {
+            _customers.AddRange(customers);
+        }
+
+        public Task<Customer?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+            => Task.FromResult(_customers.FirstOrDefault(x => x.Id == id));
+
+        public Task<PagedResult<Customer>> GetPagedAsync(QueryOptions<Customer>? options = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
+            => Task.FromResult(new PagedResult<Customer>(_customers, _customers.Count, page, pageSize));
+
+        public void Add(Customer entity) => _customers.Add(entity);
+        public void Update(Customer entity) { }
+        public void Delete(Customer entity) => _customers.Remove(entity);
     }
 
     private sealed class FakeUnitOfWork : IUnitOfWork
@@ -198,8 +310,6 @@ public class OrderCommandHandlerTests
         public List<string> RemovedKeys { get; } = new();
         public List<string> RemovedPrefixes { get; } = new();
 
-        public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default) => Task.FromResult(default(T));
-        public Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
         {
             RemovedKeys.Add(key);
@@ -212,7 +322,7 @@ public class OrderCommandHandlerTests
             return Task.CompletedTask;
         }
 
-        public Task<T> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan? expiration = null, bool cacheNullValue = false, CancellationToken cancellationToken = default)
+        public Task<T> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
             => factory(cancellationToken);
     }
 }

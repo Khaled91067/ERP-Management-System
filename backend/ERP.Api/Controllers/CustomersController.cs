@@ -27,13 +27,11 @@ public sealed class CustomersController : ControllerBase
     [HasPermission(Permissions.Customers.Read)]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? search,
-        [FromQuery] string? searchTerm,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
-        var effectiveSearch = !string.IsNullOrWhiteSpace(search) ? search : searchTerm;
-        var query = new GetCustomersQuery(effectiveSearch, page, pageSize);
+        var query = new GetCustomersQuery(search, page, pageSize);
         var result = await _sender.Send(query, cancellationToken);
         return Ok(result);
     }

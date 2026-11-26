@@ -1,7 +1,6 @@
 namespace ERP.Infrastructure.Persistence.Configurations
 {
     using ERP.Domain.Sales.Customers;
-    using ERP.Domain.Shared.ValueObjects;
 
     using Microsoft.EntityFrameworkCore;
     using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -15,9 +14,7 @@ namespace ERP.Infrastructure.Persistence.Configurations
                 .HasMaxLength(200);
 
             builder.Property(c => c.Email)
-                   .HasConversion(e => e.Value, v => new Email(v))
-                   .IsRequired()
-                   .HasMaxLength(256);
+                .IsRequired();
 
             builder.Property(c => c.Phone)
                 .HasMaxLength(30);
@@ -37,12 +34,6 @@ namespace ERP.Infrastructure.Persistence.Configurations
             builder.HasIndex(c => c.Email)
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-
-            builder.Navigation(c => c.Orders)
-                .UsePropertyAccessMode(PropertyAccessMode.Field);
-
-            builder.Navigation(c => c.Invoices)
-                .UsePropertyAccessMode(PropertyAccessMode.Field);
         }
     }
 }

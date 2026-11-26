@@ -3,6 +3,7 @@ namespace ERP.Application.Features.PurchaseOrders.Handlers;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.PurchaseOrders.Commands;
 using ERP.Domain.Purchasing.PurchaseOrders;
 
@@ -45,7 +46,7 @@ public sealed class CreatePurchaseOrderCommandHandler : IRequestHandler<CreatePu
         await _unitOfWork.SaveChangesAsync(
             cancellationToken);
 
-        await _cacheService.RemoveByPrefixAsync("PO:PurchaseOrders", cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Purchasing.PurchaseOrdersPrefix(), cancellationToken);
 
         return purchaseOrder.Id;
     }
