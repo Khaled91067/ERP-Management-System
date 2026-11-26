@@ -1,5 +1,9 @@
 namespace ERP.Application.Features.Authentication.Commands.Handlers;
 
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Authentication;
 using ERP.Application.Abstractions.Repositories;
@@ -12,34 +16,50 @@ using MediatR;
 
 public sealed class RefreshTokenCommandHandler(
     IRefreshTokenRepository refreshTokenRepository,
+    IIdentityAuthService identityAuthService,
     ITokenService tokenService,
-    IUnitOfWork unitOfWork) 
+    IUnitOfWork unitOfWork)
     : IRequestHandler<RefreshTokenCommand, TokenResponse>
 {
     public async Task<TokenResponse> Handle(RefreshTokenCommand request, CancellationToken cancellationToken)
     {
-        var refreshToken = await refreshTokenRepository.GetByTokenAsync(request.RefreshToken, cancellationToken);
+        var tokenHash = tokenService.HashRefreshToken(request.RefreshToken);
+        var refreshToken = await refreshTokenRepository.GetByTokenHashAsync(tokenHash, cancellationToken);
 
-        if (refreshToken is null) throw new UnauthorizedException();
+        if (refreshToken is null)
+            throw new UnauthorizedException();
 
-        if (refreshToken.ExpiresAt <= DateTime.UtcNow) throw new UnauthorizedException();
+        if (refreshToken.RevokedAt is not null)
+        {
+            await refreshTokenRepository.RevokeFamilyAsync(refreshToken.TokenFamilyId, cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            throw new UnauthorizedException("Refresh token reuse detected. Session has been revoked.");
+        }
 
-        if (refreshToken.RevokedAt is not null) throw new UnauthorizedException();
+        if (refreshToken.ExpiresAt <= DateTime.UtcNow)
+            throw new UnauthorizedException();
 
-        var user = refreshToken.User;
+        if (!await identityAuthService.IsActiveUserAsync(refreshToken.UserId, cancellationToken))
+            throw new UnauthorizedException();
 
-        var accessToken = tokenService.GenerateToken(user);
+        var accessToken = await tokenService.GenerateTokenAsync(refreshToken.UserId, cancellationToken);
 
         var newRefreshToken = tokenService.GenerateRefreshToken();
+        var newRefreshTokenHash = tokenService.HashRefreshToken(newRefreshToken);
 
-        refreshToken.Revoke(newRefreshToken);
+        refreshToken.Revoke(newRefreshTokenHash);
 
         await refreshTokenRepository.AddAsync(
-            new RefreshToken(newRefreshToken, user.Id, DateTime.UtcNow.AddDays(7)),
+            new RefreshToken(
+                newRefreshTokenHash,
+                refreshToken.UserId,
+                DateTime.UtcNow.AddDays(7),
+                refreshToken.TokenFamilyId),
             cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return new TokenResponse(accessToken, newRefreshToken);
+        var userProfile = await identityAuthService.GetCurrentUserProfileAsync(refreshToken.UserId, cancellationToken);
+        return new TokenResponse(accessToken, newRefreshToken, userProfile);
     }
 }

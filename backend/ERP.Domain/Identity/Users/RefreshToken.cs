@@ -7,14 +7,14 @@ using ERP.Domain.Shared.Exceptions;
 
 public class RefreshToken : BaseEntity
 {
-    public string Token { get; private set; } = string.Empty;
+    public string TokenHash { get; private set; } = string.Empty;
+    public Guid TokenFamilyId { get; private set; }
     public DateTime ExpiresAt { get; private set; }
     public DateTime? RevokedAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
-    public string? ReplacedByToken { get; private set; }
+    public string? ReplacedByTokenHash { get; private set; }
     public int UserId { get; private set; }
     public byte[] RowVersion { get; private set; } = [];
-    public User User { get; private set; } = null!;
 
     public bool IsExpired => ExpiresAt <= DateTime.UtcNow;
     public bool IsRevoked => RevokedAt is not null;
@@ -22,29 +22,33 @@ public class RefreshToken : BaseEntity
 
     private RefreshToken() { }
 
-    public RefreshToken(string token, int userId, DateTime expiresAt)
+    public RefreshToken(string tokenHash, int userId, DateTime expiresAt, Guid? tokenFamilyId = null)
     {
-        if (string.IsNullOrWhiteSpace(token))
-            throw new BusinessRuleValidationException("Refresh token value is required.");
+        if (string.IsNullOrWhiteSpace(tokenHash))
+            throw new BusinessRuleValidationException("Refresh token hash is required.");
 
         if (userId <= 0)
             throw new BusinessRuleValidationException("User ID must be valid.");
 
-        Token = token.Trim();
+        if (tokenFamilyId == Guid.Empty)
+            throw new BusinessRuleValidationException("Token family ID must be valid.");
+
+        TokenHash = tokenHash.Trim();
+        TokenFamilyId = tokenFamilyId ?? Guid.NewGuid();
         UserId = userId;
         CreatedAt = DateTime.UtcNow;
         ExpiresAt = expiresAt;
     }
 
-    public void Revoke(string? replacedByToken = null)
+    public void Revoke(string? replacedByTokenHash = null)
     {
         if (IsRevoked)
             throw new BusinessRuleValidationException("Refresh token is already revoked.");
 
         RevokedAt = DateTime.UtcNow;
-        if (!string.IsNullOrWhiteSpace(replacedByToken))
+        if (!string.IsNullOrWhiteSpace(replacedByTokenHash))
         {
-            ReplacedByToken = replacedByToken.Trim();
+            ReplacedByTokenHash = replacedByTokenHash.Trim();
         }
     }
 }

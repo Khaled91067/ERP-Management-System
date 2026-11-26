@@ -1,4 +1,3 @@
-
 namespace ERP.Api.Infrastructure;
 
 using ERP.Application.Common.Exceptions;
@@ -85,12 +84,6 @@ public sealed class GlobalExceptionHandler(
                 nfEx.Message,
                 null
             ),
-            KeyNotFoundException knfEx => (
-                StatusCodes.Status404NotFound,
-                "Resource Not Found",
-                knfEx.Message,
-                null
-            ),
             ConflictException cEx => (
                 StatusCodes.Status409Conflict,
                 "Conflict",
@@ -122,22 +115,16 @@ public sealed class GlobalExceptionHandler(
                 unEx.Message,
                 null
             ),
-            UnauthorizedAccessException uae => (
-                StatusCodes.Status401Unauthorized,
-                "Unauthorized",
-                uae.Message,
+            ForbiddenException fEx => (
+                StatusCodes.Status403Forbidden,
+                "Forbidden",
+                fEx.Message,
                 null
             ),
             DomainException domEx => (
                 StatusCodes.Status400BadRequest,
                 "Domain Error",
                 domEx.Message,
-                null
-            ),
-            InvalidOperationException invEx => (
-                StatusCodes.Status400BadRequest,
-                "Bad Request",
-                invEx.Message,
                 null
             ),
             _ => (

@@ -3,47 +3,80 @@ namespace ERP.Infrastructure.Authentication;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
 using ERP.Application.Abstractions.Authentication;
-using ERP.Domain.Identity.Users;
-using DomainPermissions = ERP.Domain.Identity.Permissions.Permissions;
+using ERP.Application.Common.Exceptions;
+using ERP.Infrastructure.Identity;
+using ERP.Infrastructure.Persistence;
 
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 public sealed class TokenService : ITokenService
 {
     private readonly JwtSettings _settings;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly AppDbContext _context;
 
-    public TokenService(IOptions<JwtSettings> options)
+    public TokenService(
+        IOptions<JwtSettings> options,
+        UserManager<ApplicationUser> userManager,
+        AppDbContext context)
     {
         _settings = options.Value;
+        _userManager = userManager;
+        _context = context;
     }
 
-    public string GenerateToken(User user)
+    public async Task<string> GenerateTokenAsync(int userId, CancellationToken cancellationToken = default)
     {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user is null || !user.IsActive || user.IsDeleted || await _userManager.IsLockedOutAsync(user))
+        {
+            throw new UnauthorizedException("Invalid or inactive user.");
+        }
+
+        var roles = await (
+            from ur in _context.UserRoles
+            join r in _context.Roles.AsNoTracking() on ur.RoleId equals r.Id
+            where ur.UserId == user.Id
+            select r)
+            .ToListAsync(cancellationToken);
+
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new(JwtRegisteredClaimNames.Email, user.Email.Value),
-            new(ClaimTypes.Role, user.Role?.Name ?? string.Empty)
+            new(JwtRegisteredClaimNames.Email, user.Email ?? string.Empty),
+            new(JwtRegisteredClaimNames.GivenName, user.FirstName),
+            new(JwtRegisteredClaimNames.FamilyName, user.LastName)
         };
 
-        if (user.Role is not null)
+        var uniquePermissions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var role in roles)
         {
-            var permissions = user.Role.GetPermissions();
-            if (permissions.Count == 0 && !string.IsNullOrWhiteSpace(user.Role.Name))
+            if (!string.IsNullOrWhiteSpace(role.Name))
             {
-                permissions = DomainPermissions.GetDefaultPermissions(user.Role.Name);
+                claims.Add(new Claim(ClaimTypes.Role, role.Name));
             }
 
-            foreach (var permission in permissions)
+            foreach (var permission in role.GetPermissions())
             {
-                claims.Add(new Claim("permission", permission));
+                uniquePermissions.Add(permission);
             }
+        }
+
+        foreach (var permission in uniquePermissions)
+        {
+            claims.Add(new Claim("permission", permission));
         }
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.Secret));
@@ -63,5 +96,12 @@ public sealed class TokenService : ITokenService
     {
         var randomBytes = RandomNumberGenerator.GetBytes(64);
         return Convert.ToBase64String(randomBytes);
+    }
+
+    public string HashRefreshToken(string rawToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rawToken);
+        var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(rawToken.Trim()));
+        return Convert.ToHexString(hashBytes);
     }
 }

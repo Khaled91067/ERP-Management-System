@@ -1,26 +1,29 @@
 namespace ERP.Infrastructure.Persistence.Seeding;
 
+using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-using ERP.Application.Abstractions.Authentication;
-using ERP.Domain.Identity.Users;
 using ERP.Domain.Shared.ValueObjects;
+using ERP.Infrastructure.Identity;
 
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 
 public class UserSeeder : ISeeder
 {
-    private readonly AppDbContext _context;
-    private readonly IPasswordHasher _passwordHasher;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RoleManager<ApplicationRole> _roleManager;
 
-    public UserSeeder(AppDbContext context, IPasswordHasher passwordHasher)
+    public UserSeeder(
+        UserManager<ApplicationUser> userManager,
+        RoleManager<ApplicationRole> roleManager)
     {
-        _context = context;
-        _passwordHasher = passwordHasher;
+        _userManager = userManager;
+        _roleManager = roleManager;
     }
 
-    private class UserSeedDto
+    private sealed class UserSeedDto
     {
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
@@ -31,40 +34,56 @@ public class UserSeeder : ISeeder
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        if (await _context.Users.AnyAsync(cancellationToken))
-        {
-            // If users already exist, just ensure the admin user exists
-            var dtosFallback = await SeedHelper.ReadSeedDataAsync<UserSeedDto>("users.json");
-            foreach (var dto in dtosFallback)
-            {
-                var targetEmail = new Email(dto.Email);
-                if (!await _context.Users.AnyAsync(u => u.Email == targetEmail, cancellationToken))
-                {
-                    var roleFallback = await _context.Roles.FirstOrDefaultAsync(r => r.Name == dto.RoleName, cancellationToken);
-                    if (roleFallback != null)
-                    {
-                        var hashFallback = _passwordHasher.Hash(dto.Password);
-                        var userFallback = new User(dto.FirstName, dto.LastName, dto.Email, hashFallback, roleFallback.Id);
-                        await _context.Users.AddAsync(userFallback, cancellationToken);
-                    }
-                }
-            }
-            await _context.SaveChangesAsync(cancellationToken);
-            return;
-        }
-
         var dtos = await SeedHelper.ReadSeedDataAsync<UserSeedDto>("users.json");
+        if (dtos.Count == 0)
+            return;
+
         foreach (var dto in dtos)
         {
-            var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == dto.RoleName, cancellationToken);
-            if (role != null)
+            var emailVo = new Email(dto.Email);
+            var role = await _roleManager.FindByNameAsync(dto.RoleName);
+            if (role is null)
+                continue;
+
+            var existing = await _userManager.FindByEmailAsync(emailVo.Value);
+            if (existing is null)
             {
-                var hash = _passwordHasher.Hash(dto.Password);
-                var user = new User(dto.FirstName, dto.LastName, dto.Email, hash, role.Id);
-                await _context.Users.AddAsync(user, cancellationToken);
+                var user = new ApplicationUser
+                {
+                    UserName = emailVo.Value,
+                    Email = emailVo.Value,
+                    FirstName = dto.FirstName.Trim(),
+                    LastName = dto.LastName.Trim(),
+                    EmailConfirmed = true,
+                    IsActive = true
+                };
+
+                var createResult = await _userManager.CreateAsync(user, dto.Password);
+                if (!createResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed to seed user '{dto.Email}': {string.Join("; ", createResult.Errors.Select(e => e.Description))}");
+                }
+
+                var addRoleResult = await _userManager.AddToRoleAsync(user, role.Name!);
+                if (!addRoleResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed to assign role '{dto.RoleName}' to seeded user '{dto.Email}': {string.Join("; ", addRoleResult.Errors.Select(e => e.Description))}");
+                }
+
+                continue;
+            }
+
+            if (!await _userManager.IsInRoleAsync(existing, role.Name!))
+            {
+                var addRoleResult = await _userManager.AddToRoleAsync(existing, role.Name!);
+                if (!addRoleResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed to assign role '{dto.RoleName}' to existing seeded user '{dto.Email}': {string.Join("; ", addRoleResult.Errors.Select(e => e.Description))}");
+                }
             }
         }
-
-        await _context.SaveChangesAsync(cancellationToken);
     }
 }

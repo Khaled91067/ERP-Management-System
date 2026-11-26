@@ -1,11 +1,13 @@
-
 namespace ERP.Application.Abstractions.Authentication;
 
-using ERP.Domain.Identity.Users;
+using System.Threading;
+using System.Threading.Tasks;
 
 public interface ITokenService
 {
-    string GenerateToken(User user);
+    Task<string> GenerateTokenAsync(int userId, CancellationToken cancellationToken = default);
 
     string GenerateRefreshToken();
+
+    string HashRefreshToken(string rawToken);
 }

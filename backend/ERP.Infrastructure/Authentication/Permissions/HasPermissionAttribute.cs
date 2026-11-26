@@ -7,8 +7,5 @@ public sealed class HasPermissionAttribute : AuthorizeAttribute
 {
     public HasPermissionAttribute(string permission) : base(policy: permission)
     {
-        Permission = permission;
     }
-
-    public string Permission { get; }
 }

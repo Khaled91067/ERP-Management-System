@@ -1,5 +1,9 @@
 namespace ERP.Application.Features.Authentication.Commands.Handlers;
 
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Authentication;
 using ERP.Application.Abstractions.Repositories;
@@ -11,46 +15,38 @@ using MediatR;
 
 public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, TokenResponse>
 {
-    private readonly IUserRepository _userRepository;
-    private readonly IPasswordHasher _passwordHasher;
-    private readonly ITokenService _iTokenGenerator;
+    private readonly IIdentityAuthService _identityAuthService;
+    private readonly ITokenService _tokenService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
 
-    public LoginCommandHandler(IUserRepository userRepository, IPasswordHasher passwordHasher, ITokenService jwtTokenGenerator, IUnitOfWork unitOfWork, IRefreshTokenRepository refreshTokenRepository)
+    public LoginCommandHandler(
+        IIdentityAuthService identityAuthService,
+        ITokenService tokenService,
+        IUnitOfWork unitOfWork,
+        IRefreshTokenRepository refreshTokenRepository)
     {
-        _userRepository = userRepository;
-        _passwordHasher = passwordHasher;
-        _iTokenGenerator = jwtTokenGenerator;
+        _identityAuthService = identityAuthService;
+        _tokenService = tokenService;
         _unitOfWork = unitOfWork;
         _refreshTokenRepository = refreshTokenRepository;
     }
 
     public async Task<TokenResponse> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        var user = await _userRepository.GetByEmailAsync(request.Email, cancellationToken);
+        var userId = await _identityAuthService.AuthenticateAsync(request.Email, request.Password, cancellationToken);
 
-        if (user is null)
-        {
-            throw new UnauthorizedAccessException("Invalid email or password.");
-        }
-
-        var passwordIsValid = _passwordHasher.Verify(request.Password, user.PasswordHash);
-
-        if (!passwordIsValid)
-        {
-            throw new UnauthorizedAccessException("Invalid email or password.");
-        }
-
-        var accessToken = _iTokenGenerator.GenerateToken(user);
-        var refreshToken = _iTokenGenerator.GenerateRefreshToken();
+        var accessToken = await _tokenService.GenerateTokenAsync(userId, cancellationToken);
+        var refreshToken = _tokenService.GenerateRefreshToken();
+        var refreshTokenHash = _tokenService.HashRefreshToken(refreshToken);
 
         await _refreshTokenRepository.AddAsync(
-            new RefreshToken(refreshToken, user.Id, DateTime.UtcNow.AddDays(7)),
+            new RefreshToken(refreshTokenHash, userId, DateTime.UtcNow.AddDays(7), Guid.NewGuid()),
             cancellationToken);
 
-        await _unitOfWork.SaveChangesAsync();
-        return new TokenResponse(accessToken, refreshToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userProfile = await _identityAuthService.GetCurrentUserProfileAsync(userId, cancellationToken);
+        return new TokenResponse(accessToken, refreshToken, userProfile);
     }
 }
-

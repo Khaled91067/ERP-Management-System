@@ -1,34 +1,119 @@
+namespace ERP.Infrastructure.Repositories;
 
-namespace ERP.Infrastructure.Repositories
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Models;
+using ERP.Application.Features.Identity.DTOs;
+using ERP.Domain.Shared.Exceptions;
+using ERP.Infrastructure.Identity;
+using ERP.Infrastructure.Persistence;
+
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+public sealed class RoleRepository : IRoleRepository
 {
-    using ERP.Application.Abstractions.Repositories;
-    using ERP.Domain.Identity.Roles;
-    using ERP.Domain.Identity.Users;
-    using ERP.Infrastructure.Persistence;
+    private readonly RoleManager<ApplicationRole> _roleManager;
+    private readonly AppDbContext _context;
 
-    using Microsoft.EntityFrameworkCore;
-
-    public sealed class RoleRepository: GenericRepository<Role>, IRoleRepository
+    public RoleRepository(
+        RoleManager<ApplicationRole> roleManager,
+        AppDbContext context)
     {
-        private readonly AppDbContext _context;
+        _roleManager = roleManager;
+        _context = context;
+    }
 
-        public RoleRepository(AppDbContext context): base(context)
+    public Task<PagedResult<RoleDto>> GetPagedAsync(
+        QueryOptions<RoleDto>? options = null,
+        int page = 1,
+        int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        IQueryable<ApplicationRole> query = _roleManager.Roles;
+
+        if (options?.AsNoTracking == true)
         {
-            _context = context;
+            query = query.AsNoTracking();
         }
 
-        public async Task<Role?> GetByNameAsync(string name,CancellationToken cancellationToken = default)
+        var projected = query.Select(r => new RoleDto
         {
-            return await _context.Set<Role>()
-                .FirstOrDefaultAsync(
-                    role => role.Name == name,
-                cancellationToken);
-        }
+            Id = r.Id,
+            Name = r.Name ?? string.Empty,
+            Permissions = r.Permissions
+        });
+        return projected.ToPagedResultAsync(options, page, pageSize, cancellationToken);
+    }
 
-        public async Task<bool> HasUsersAsync(int roleId, CancellationToken cancellationToken = default)
-        {
-            return await _context.Set<User>()
-                .AnyAsync(user => user.RoleId == roleId, cancellationToken);
-        }
+    public Task<RoleDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return _roleManager.Roles
+            .AsNoTracking()
+            .Where(r => r.Id == id)
+            .Select(r => new RoleDto
+            {
+                Id = r.Id,
+                Name = r.Name ?? string.Empty,
+                Permissions = r.Permissions
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<int> CreateAsync(string name, string permissions, CancellationToken cancellationToken = default)
+    {
+        var trimmedName = name.Trim();
+        if (await _roleManager.FindByNameAsync(trimmedName) is not null)
+            throw new ConflictException("A role with this name already exists.");
+
+        var role = new ApplicationRole { Name = trimmedName };
+        role.UpdatePermissions(permissions);
+
+        (await _roleManager.CreateAsync(role)).EnsureSucceeded();
+        return role.Id;
+    }
+
+    public async Task<bool> UpdateAsync(
+        int id,
+        string name,
+        string permissions,
+        CancellationToken cancellationToken = default)
+    {
+        var role = await _roleManager.FindByIdAsync(id.ToString());
+        if (role is null)
+            return false;
+
+        var trimmedName = name.Trim();
+        var existing = await _roleManager.FindByNameAsync(trimmedName);
+        if (existing is not null && existing.Id != role.Id)
+            throw new ConflictException("A role with this name already exists.");
+
+        role.Name = trimmedName;
+        role.UpdatePermissions(permissions);
+
+        (await _roleManager.UpdateAsync(role)).EnsureSucceeded();
+        return true;
+    }
+
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var role = await _roleManager.FindByIdAsync(id.ToString());
+        if (role is null)
+            return false;
+
+        var hasUsers = await (
+            from ur in _context.UserRoles
+            join u in _context.Users on ur.UserId equals u.Id
+            where ur.RoleId == role.Id
+            select ur.UserId).AnyAsync(cancellationToken);
+
+        if (hasUsers)
+            throw new BusinessRuleValidationException("A role assigned to users cannot be deleted.");
+
+        (await _roleManager.DeleteAsync(role)).EnsureSucceeded();
+        return true;
     }
 }

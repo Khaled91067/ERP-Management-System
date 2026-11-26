@@ -1,20 +1,22 @@
 namespace ERP.Infrastructure.Persistence.Seeding;
 
+using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
 using ERP.Domain.Identity.Permissions;
-using ERP.Domain.Identity.Roles;
+using ERP.Infrastructure.Identity;
 
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 
 public class RoleSeeder : ISeeder
 {
-    private readonly AppDbContext _context;
+    private readonly RoleManager<ApplicationRole> _roleManager;
 
-    public RoleSeeder(AppDbContext context)
+    public RoleSeeder(RoleManager<ApplicationRole> roleManager)
     {
-        _context = context;
+        _roleManager = roleManager;
     }
 
     private sealed class RoleSeedDto
@@ -25,39 +27,42 @@ public class RoleSeeder : ISeeder
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        if (!await _context.Roles.AnyAsync(cancellationToken))
+        var dtos = await SeedHelper.ReadSeedDataAsync<RoleSeedDto>("roles.json");
+        if (dtos.Count == 0)
+            return;
+
+        foreach (var dto in dtos)
         {
-            var dtos = await SeedHelper.ReadSeedDataAsync<RoleSeedDto>("roles.json");
-            if (dtos.Count > 0)
+            var existing = await _roleManager.FindByNameAsync(dto.Name);
+            if (existing is null)
             {
-                foreach (var dto in dtos)
+                var role = new ApplicationRole { Name = dto.Name.Trim() };
+                role.UpdatePermissions(dto.Permissions);
+
+                var createResult = await _roleManager.CreateAsync(role);
+                if (!createResult.Succeeded)
                 {
-                    await _context.Roles.AddAsync(new Role(dto.Name, dto.Permissions), cancellationToken);
+                    throw new InvalidOperationException(
+                        $"Failed to seed role '{dto.Name}': {string.Join("; ", createResult.Errors.Select(e => e.Description))}");
                 }
 
-                await _context.SaveChangesAsync(cancellationToken);
+                continue;
             }
-            return;
-        }
 
-        var existingRoles = await _context.Roles.ToListAsync(cancellationToken);
-        var modified = false;
-        foreach (var role in existingRoles)
-        {
-            if (string.IsNullOrWhiteSpace(role.Permissions) || role.Permissions == "[]")
+            if (string.IsNullOrWhiteSpace(existing.Permissions) || existing.Permissions == "[]")
             {
-                var defaultPerms = Permissions.GetDefaultPermissions(role.Name);
+                var defaultPerms = Permissions.GetDefaultPermissions(existing.Name ?? dto.Name);
                 if (defaultPerms.Count > 0)
                 {
-                    role.SetPermissions(defaultPerms);
-                    modified = true;
+                    existing.SetPermissions(defaultPerms);
+                    var updateResult = await _roleManager.UpdateAsync(existing);
+                    if (!updateResult.Succeeded)
+                    {
+                        throw new InvalidOperationException(
+                            $"Failed to update permissions for seeded role '{dto.Name}': {string.Join("; ", updateResult.Errors.Select(e => e.Description))}");
+                    }
                 }
             }
-        }
-
-        if (modified)
-        {
-            await _context.SaveChangesAsync(cancellationToken);
         }
     }
 }

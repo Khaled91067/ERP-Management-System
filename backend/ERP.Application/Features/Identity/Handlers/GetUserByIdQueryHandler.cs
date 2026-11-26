@@ -1,5 +1,8 @@
 namespace ERP.Application.Features.Identity.Handlers;
 
+using System.Threading;
+using System.Threading.Tasks;
+
 using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Features.Identity.DTOs;
 using ERP.Application.Features.Identity.Queries;
@@ -9,11 +12,8 @@ using MediatR;
 public sealed class GetUserByIdQueryHandler(IUserRepository userRepository)
     : IRequestHandler<GetUserByIdQuery, UserDto?>
 {
-    public async Task<UserDto?> Handle(GetUserByIdQuery request, CancellationToken cancellationToken)
+    public Task<UserDto?> Handle(GetUserByIdQuery request, CancellationToken cancellationToken)
     {
-        var user = await userRepository.GetByIdWithRoleAsync(request.Id, cancellationToken);
-        return user is null ? null : new UserDto(user.Id, user.FirstName, user.LastName, user.Email.Value,
-            user.RoleId, user.Role?.Name ?? string.Empty);
+        return userRepository.GetByIdAsync(request.Id, cancellationToken);
     }
 }
-

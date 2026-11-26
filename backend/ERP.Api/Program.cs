@@ -6,9 +6,8 @@ namespace ERP.Api
     using ERP.Application;
     using ERP.Infrastructure;
 
+    using Microsoft.AspNetCore.HttpOverrides;
     using Microsoft.OpenApi;
-
-    using QuestPDF.Infrastructure;
 
     using Serilog;
 
@@ -16,13 +15,11 @@ namespace ERP.Api
     {
         public static async Task Main(string[] args)
         {
-            QuestPDF.Settings.License = LicenseType.Community;
             var builder = WebApplication.CreateBuilder(args);
 
             builder.Host.UseSerilog((context, configuration) =>
                 configuration.ReadFrom.Configuration(context.Configuration));
 
-            builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen(options =>
             {
 
@@ -70,6 +67,13 @@ namespace ERP.Api
                         }));
             });
 
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
+            });
+
             var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
                 ?? ["http://localhost:4200", "http://localhost:80", "http://localhost"];
 
@@ -78,19 +82,20 @@ namespace ERP.Api
                 options.AddPolicy("AllowFrontend", policy =>
                 {
                     policy.WithOrigins(allowedOrigins)
-                          .AllowAnyHeader()
-                          .AllowAnyMethod()
+                          .WithHeaders("Authorization", "Content-Type", "Accept", "X-Requested-With")
+                          .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                           .AllowCredentials();
                 });
             });
 
             builder.Services.AddControllers();
-            // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             var app = builder.Build();
 
             app.UseSerilogRequestLogging();
 
             app.UseExceptionHandler();
+
+            app.UseForwardedHeaders();
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
@@ -98,15 +103,34 @@ namespace ERP.Api
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
+            else
+            {
+                app.UseHsts();
+                app.Use(async (context, next) =>
+                {
+                    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                    context.Response.Headers["X-Frame-Options"] = "DENY";
+                    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+                    context.Response.Headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+                    await next();
+                });
+            }
+
+            var enableHttpsRedirection = app.Configuration.GetValue(
+                "Security:EnableHttpsRedirection",
+                !app.Environment.IsDevelopment() && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER")));
+
+            if (enableHttpsRedirection)
+            {
+                app.UseHttpsRedirection();
+            }
 
             app.UseCors("AllowFrontend");
 
-            app.UseRateLimiter();
-
-            app.UseHttpsRedirection();
-            
             app.UseAuthentication();
             app.UseAuthorization();
+
+            app.UseRateLimiter();
 
             app.MapControllers();
 

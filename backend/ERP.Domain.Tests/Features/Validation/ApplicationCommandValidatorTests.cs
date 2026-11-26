@@ -48,6 +48,55 @@ public class ApplicationCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == expectedErrorField);
     }
 
+    [Fact]
+    public void ChangePasswordCommandValidator_WithValidData_PassesValidation()
+    {
+        var validator = new ChangePasswordCommandValidator();
+        var result = validator.Validate(new ChangePasswordCommand("OldPass123", "NewPass123"));
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("", "NewPass123", "CurrentPassword")]
+    [InlineData("OldPass123", "short1A", "NewPassword")]
+    [InlineData("OldPass123", "alllowercase1", "NewPassword")]
+    [InlineData("OldPass123", "ALLUPPERCASE1", "NewPassword")]
+    [InlineData("OldPass123", "NoDigitsHere", "NewPassword")]
+    [InlineData("SamePass123", "SamePass123", "NewPassword")]
+    public void ChangePasswordCommandValidator_WithInvalidData_FailsValidation(string currentPwd, string newPwd, string expectedField)
+    {
+        var validator = new ChangePasswordCommandValidator();
+        var result = validator.Validate(new ChangePasswordCommand(currentPwd, newPwd));
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == expectedField);
+    }
+
+    [Fact]
+    public void ForgotPasswordCommandValidator_ValidatesEmail()
+    {
+        var validator = new ForgotPasswordCommandValidator();
+        validator.Validate(new ForgotPasswordCommand("user@erpco.com")).IsValid.Should().BeTrue();
+
+        var invalid = validator.Validate(new ForgotPasswordCommand("bad-email"));
+        invalid.IsValid.Should().BeFalse();
+        invalid.Errors.Should().Contain(e => e.PropertyName == "Email");
+    }
+
+    [Fact]
+    public void ResetPasswordCommandValidator_ValidatesFields()
+    {
+        var validator = new ResetPasswordCommandValidator();
+        validator.Validate(new ResetPasswordCommand("user@erpco.com", "reset-tok", "ValidNew123")).IsValid.Should().BeTrue();
+
+        var missingToken = validator.Validate(new ResetPasswordCommand("user@erpco.com", "", "ValidNew123"));
+        missingToken.IsValid.Should().BeFalse();
+        missingToken.Errors.Should().Contain(e => e.PropertyName == "Token");
+
+        var weakPwd = validator.Validate(new ResetPasswordCommand("user@erpco.com", "tok", "weak"));
+        weakPwd.IsValid.Should().BeFalse();
+        weakPwd.Errors.Should().Contain(e => e.PropertyName == "NewPassword");
+    }
+
 
 
     // =======================================================================

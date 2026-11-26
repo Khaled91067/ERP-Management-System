@@ -17,6 +17,7 @@ public class Employee : SoftDeletableEntity
     public string Position { get; private set; } = string.Empty;
     public DateTime HireDate { get; private set; }
     public Money Salary { get; private set; } = null!;
+    public int? UserId { get; private set; }
 
 
     public Department? Department { get; private set; }
@@ -47,6 +48,14 @@ public class Employee : SoftDeletableEntity
         decimal salary)
     {
         ValidateAndAssignDetails(firstName, lastName, email, phone, departmentId, position, hireDate, salary);
+    }
+
+    public void LinkUser(int? userId)
+    {
+        if (userId is <= 0)
+            throw new BusinessRuleValidationException("User ID must be valid.");
+
+        UserId = userId;
     }
 
     private void ValidateAndAssignDetails(

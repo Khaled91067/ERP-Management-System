@@ -18,6 +18,8 @@ public class PurchaseOrder : AggregateRoot
     public DateTime ExpectedDelivery { get; private set; }
     public PurchaseOrderStatus Status { get; private set; }
     public Money TotalAmount { get; private set; } = null!;
+    public int? ApprovedByUserId { get; private set; }
+    public int? ReceivedByUserId { get; private set; }
     public byte[] RowVersion { get; private set; } = [];
     public Supplier? Supplier { get; private set; }
 
@@ -146,8 +148,12 @@ public class PurchaseOrder : AggregateRoot
         Status = PurchaseOrderStatus.Submitted;
     }
 
-    public void Approve()
+    public void Approve(int? approvedByUserId = null)
     {
+        if (approvedByUserId is <= 0)
+            throw new BusinessRuleValidationException(
+                "Approver user ID must be valid.");
+
         if (Status != PurchaseOrderStatus.Draft && Status != PurchaseOrderStatus.Submitted)
             throw new BusinessRuleValidationException(
                 "Only draft or submitted purchase orders can be approved.");
@@ -156,15 +162,21 @@ public class PurchaseOrder : AggregateRoot
             throw new BusinessRuleValidationException(
                 "Cannot approve an empty purchase order.");
 
+        ApprovedByUserId = approvedByUserId;
         Status = PurchaseOrderStatus.Approved;
     }
 
-    public void Receive()
+    public void Receive(int? receivedByUserId = null)
     {
+        if (receivedByUserId is <= 0)
+            throw new BusinessRuleValidationException(
+                "Receiver user ID must be valid.");
+
         if (Status != PurchaseOrderStatus.Approved)
             throw new BusinessRuleValidationException(
                 "Only approved purchase orders can be received.");
 
+        ReceivedByUserId = receivedByUserId;
         Status = PurchaseOrderStatus.Received;
 
         AddDomainEvent(new PurchaseOrderReceivedDomainEvent(Id));

@@ -42,6 +42,8 @@ public static class Permissions
     {
         public const string Read = "PurchaseOrders.Read";
         public const string Write = "PurchaseOrders.Write";
+        public const string Approve = "PurchaseOrders.Approve";
+        public const string Receive = "PurchaseOrders.Receive";
     }
 
     public static class Invoices
@@ -106,6 +108,7 @@ public static class Permissions
             Suppliers.Write,
             PurchaseOrders.Read,
             PurchaseOrders.Write,
+            PurchaseOrders.Approve,
             Products.Read,
             Categories.Read
         ],
@@ -116,7 +119,9 @@ public static class Permissions
             Products.Write,
             Products.AdjustStock,
             Categories.Read,
-            Categories.Write
+            Categories.Write,
+            PurchaseOrders.Read,
+            PurchaseOrders.Receive
         ],
 
         RoleConstants.Finance =>
