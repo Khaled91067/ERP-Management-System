@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatDialogModule, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { ConfirmDialogData } from '../../models/confirmation-dialog.model';
@@ -18,5 +18,4 @@ import { ConfirmDialogData } from '../../models/confirmation-dialog.model';
 })
 export class ConfirmationDialogComponent {
   readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
-  readonly dialogRef = inject(MatDialogRef<ConfirmationDialogComponent>);
 }

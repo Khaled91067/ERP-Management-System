@@ -15,10 +15,6 @@ export class InvoicesService {
     return this.apiService.getAll<Invoice>(this.endpoint, params);
   }
 
-  getInvoice(id: number): Observable<Invoice> {
-    return this.apiService.getById<Invoice>(this.endpoint, id);
-  }
-
   createInvoice(data: Partial<Invoice>): Observable<number> {
     return this.apiService.create<Partial<Invoice>, number>(this.endpoint, data);
   }

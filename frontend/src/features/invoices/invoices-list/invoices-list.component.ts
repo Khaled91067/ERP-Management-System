@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -8,8 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDialog } from '@angular/material/dialog';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
@@ -17,6 +17,8 @@ import { InvoicesService } from '../invoices.service';
 import { Invoice } from '../models/invoice.model';
 import { CustomersService } from '@features/customers/customers.service';
 import { Customer } from '@features/customers/models/customer.model';
+import { AuthService } from '@core/auth/auth.service';
+import { PERMISSIONS } from '@core/auth/permissions';
 import { TranslationService } from '@core/i18n/translation.service';
 import { NotificationService } from '@core/services/notification.service';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
@@ -38,8 +40,6 @@ import { LocaleCurrencyPipe, LocaleDatePipe, parseDateSafe } from '@shared/pipes
     MatFormFieldModule,
     MatSelectModule,
     MatMenuModule,
-    MatDialogModule,
-    MatTooltipModule,
     PageHeaderComponent,
     StatusBadgeComponent,
     TranslatePipe,
@@ -55,6 +55,9 @@ export class InvoicesListComponent implements OnInit {
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
   private readonly i18n = inject(TranslationService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly authService = inject(AuthService);
+  readonly permissions = PERMISSIONS;
   readonly router = inject(Router);
 
   readonly columns = ['id', 'customer', 'dates', 'total', 'status', 'actions'];
@@ -70,25 +73,31 @@ export class InvoicesListComponent implements OnInit {
   readonly statusControl = new FormControl<string | null>(null);
 
   ngOnInit(): void {
-    this.loadCustomers();
+    if (this.authService.hasPermission(this.permissions.Customers.Read)) {
+      this.loadCustomers();
+    }
     this.loadInvoices();
 
     this.searchControl.valueChanges
-      .pipe(debounceTime(300), distinctUntilChanged())
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.pageIndex.set(0);
         this.loadInvoices();
       });
 
-    this.customerControl.valueChanges.subscribe(() => {
-      this.pageIndex.set(0);
-      this.loadInvoices();
-    });
+    this.customerControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.pageIndex.set(0);
+        this.loadInvoices();
+      });
 
-    this.statusControl.valueChanges.subscribe(() => {
-      this.pageIndex.set(0);
-      this.loadInvoices();
-    });
+    this.statusControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.pageIndex.set(0);
+        this.loadInvoices();
+      });
   }
 
   loadCustomers(): void {

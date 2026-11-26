@@ -1,4 +1,5 @@
-import { Component, signal, ViewChild, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, signal, ViewChild, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
 import { MatSidenavModule, MatSidenav } from '@angular/material/sidenav';
 import { BidiModule } from '@angular/cdk/bidi';
@@ -17,6 +18,7 @@ import { FooterComponent } from '../footer/footer.component';
 })
 export class AdminLayoutComponent implements OnInit {
   private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly destroyRef = inject(DestroyRef);
   readonly i18n = inject(TranslationService);
 
   readonly sidebarCollapsed = signal<boolean>(false);
@@ -30,7 +32,7 @@ export class AdminLayoutComponent implements OnInit {
       '(max-width: 767.98px)',
       '(min-width: 768px) and (max-width: 1279.98px)',
       '(min-width: 1280px)'
-    ]).subscribe(() => {
+    ]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       const mobile = this.breakpointObserver.isMatched('(max-width: 767.98px)');
       const tablet = this.breakpointObserver.isMatched('(min-width: 768px) and (max-width: 1279.98px)');
 

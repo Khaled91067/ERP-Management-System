@@ -6,36 +6,11 @@ import { NormalizedApiError } from '@core/models/api-error.model';
 
 export interface FormValidationResult {
   handledByFields: boolean;
-  mappedFields: string[];
-  unmappedErrors: string[];
 }
 
 const FIELD_NAME_ALIASES: Record<string, string> = {
   expecteddelivery: 'expectedDeliveryDate',
-  expecteddeliverydate: 'expectedDeliveryDate',
-  initialstockquantity: 'stockQuantity',
-  stockquantity: 'stockQuantity',
-  companyname: 'companyName',
-  contactname: 'contactName',
-  paymentterms: 'paymentTerms',
-  paymentmethod: 'paymentMethod',
-  shippingaddress: 'shippingAddress',
-  customerid: 'customerId',
-  supplierid: 'supplierId',
-  categoryid: 'categoryId',
-  departmentid: 'departmentId',
-  roleid: 'roleId',
-  unitprice: 'unitPrice',
-  costprice: 'costPrice',
-  unitcost: 'unitCost',
-  reorderlevel: 'reorderLevel',
-  taxid: 'taxId',
-  taxrate: 'taxRate',
-  duedate: 'dueDate',
-  hiredate: 'hireDate',
-  firstname: 'firstName',
-  lastname: 'lastName',
-  productid: 'productId'
+  initialstockquantity: 'stockQuantity'
 };
 
 @Injectable({
@@ -70,23 +45,19 @@ export class FormValidationService {
    */
   applyServerErrors(
     form: FormGroup,
-    errorOrNormalized: NormalizedApiError | { normalizedError?: NormalizedApiError; error?: unknown } | null | undefined
+    errorOrNormalized: NormalizedApiError | null | undefined
   ): FormValidationResult {
     this.clearActiveForm(form);
 
-    const fieldErrors = this.extractFieldErrors(errorOrNormalized);
+    const fieldErrors = errorOrNormalized?.fieldErrors ?? {};
     const entries = Object.entries(fieldErrors);
 
     if (entries.length === 0) {
-      return {
-        handledByFields: false,
-        mappedFields: [],
-        unmappedErrors: []
-      };
+      return { handledByFields: false };
     }
 
-    const mappedFields: string[] = [];
-    const unmappedErrors: string[] = [];
+    let mappedCount = 0;
+    let unmappedCount = 0;
 
     for (const [rawPropertyPath, rawMessages] of entries) {
       const messages = Array.isArray(rawMessages) ? rawMessages : [String(rawMessages)];
@@ -112,16 +83,14 @@ export class FormValidationService {
           }
         });
 
-        mappedFields.push(rawPropertyPath);
+        mappedCount++;
       } else {
-        unmappedErrors.push(translatedMessage);
+        unmappedCount++;
       }
     }
 
     return {
-      handledByFields: mappedFields.length > 0 && unmappedErrors.length === 0,
-      mappedFields,
-      unmappedErrors
+      handledByFields: mappedCount > 0 && unmappedCount === 0
     };
   }
 
@@ -254,38 +223,5 @@ export class FormValidationService {
       key => key.toLowerCase() === lowerSegment
     );
     return controlKey ? group.controls[controlKey] : null;
-  }
-
-  private extractFieldErrors(
-    errorOrNormalized: NormalizedApiError | { normalizedError?: NormalizedApiError; error?: unknown } | null | undefined
-  ): Record<string, string[]> {
-    if (!errorOrNormalized || typeof errorOrNormalized !== 'object') {
-      return {};
-    }
-
-    if ('fieldErrors' in errorOrNormalized && errorOrNormalized.fieldErrors) {
-      return errorOrNormalized.fieldErrors;
-    }
-
-    if ('normalizedError' in errorOrNormalized && errorOrNormalized.normalizedError?.fieldErrors) {
-      return errorOrNormalized.normalizedError.fieldErrors;
-    }
-
-    if ('error' in errorOrNormalized && errorOrNormalized.error && typeof errorOrNormalized.error === 'object') {
-      const payload = errorOrNormalized.error as Record<string, unknown>;
-      if (payload['errors'] && typeof payload['errors'] === 'object') {
-        const result: Record<string, string[]> = {};
-        for (const [k, v] of Object.entries(payload['errors'] as Record<string, unknown>)) {
-          if (Array.isArray(v)) {
-            result[k] = v.map(String);
-          } else if (typeof v === 'string') {
-            result[k] = [v];
-          }
-        }
-        return result;
-      }
-    }
-
-    return {};
   }
 }

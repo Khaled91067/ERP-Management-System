@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { HttpContext } from '@angular/common/http';
 import { ApiService } from '@core/services/api.service';
 import { Observable } from 'rxjs';
 import { PaginatedResult } from '@core/models/api-response.model';
@@ -28,8 +29,8 @@ export class UsersService {
     return this.apiService.update<Partial<UserDto>, void>(this.endpoint, id, data);
   }
 
-  changeRole(id: number, roleId: number): Observable<void> {
-    return this.apiService.patch<ChangeRoleDto, void>(this.endpoint, id, 'role', { roleId });
+  changeRole(id: number, roleId: number, context?: HttpContext): Observable<void> {
+    return this.apiService.patch<ChangeRoleDto, void>(this.endpoint, id, 'role', { roleId }, context);
   }
 
   deleteUser(id: number): Observable<void> {

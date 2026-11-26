@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -6,13 +7,15 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { SuppliersService } from '../suppliers.service';
 import { Supplier } from '../models/supplier.model';
+import { AuthService } from '@core/auth/auth.service';
+import { PERMISSIONS } from '@core/auth/permissions';
 import { TranslationService } from '@core/i18n/translation.service';
 import { NotificationService } from '@core/services/notification.service';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
@@ -31,7 +34,6 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
     MatIconModule,
     MatInputModule,
     MatFormFieldModule,
-    MatDialogModule,
     MatTooltipModule,
     PageHeaderComponent,
     TranslatePipe
@@ -44,6 +46,9 @@ export class SuppliersListComponent implements OnInit {
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
   private readonly i18n = inject(TranslationService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly authService = inject(AuthService);
+  readonly permissions = PERMISSIONS;
   readonly router = inject(Router);
 
   readonly columns = ['name', 'contact', 'phone', 'paymentTerms', 'actions'];
@@ -59,7 +64,7 @@ export class SuppliersListComponent implements OnInit {
     this.loadSuppliers();
 
     this.searchControl.valueChanges
-      .pipe(debounceTime(300), distinctUntilChanged())
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.pageIndex.set(0);
         this.loadSuppliers();

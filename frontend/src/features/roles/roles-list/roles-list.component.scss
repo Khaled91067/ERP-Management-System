@@ -1,24 +1,3 @@
-.table-toolbar {
-  display: flex;
-  margin-bottom: 16px;
-}
-
-.search-field {
-  width: 100%;
-  max-width: 400px;
-}
-
-.table-container {
-  background-color: var(--surface-card, #ffffff);
-  border-radius: 12px;
-  overflow-x: auto;
-  border: 1px solid var(--border-color, #e2e8f0);
-}
-
-.full-width {
-  width: 100%;
-}
-
 .id-column {
   width: 70px;
 }
@@ -129,15 +108,4 @@
     height: 14px;
     color: var(--status-neutral-icon, #64748b);
   }
-}
-
-.actions-column {
-  width: 120px;
-  text-align: end;
-  white-space: nowrap;
-}
-
-.empty-cell {
-  text-align: center;
-  padding: 24px;
 }

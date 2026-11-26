@@ -15,10 +15,6 @@ export class OrdersService {
     return this.apiService.getAll<Order>(this.endpoint, params);
   }
 
-  getOrder(id: number): Observable<Order> {
-    return this.apiService.getById<Order>(this.endpoint, id);
-  }
-
   createOrder(data: Partial<Order>): Observable<number> {
     return this.apiService.create<Partial<Order>, number>(this.endpoint, data);
   }

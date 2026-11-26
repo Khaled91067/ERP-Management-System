@@ -12,6 +12,7 @@ import { UsersService } from '../users.service';
 import { RolesService } from '@features/roles/roles.service';
 import { Role } from '@features/roles/models/role.model';
 import { FormValidationService } from '@core/errors/form-validation.service';
+import { withErrorHandlingOptions } from '@core/http/http-context.tokens';
 import { TranslationService } from '@core/i18n/translation.service';
 import { NotificationService } from '@core/services/notification.service';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
@@ -129,7 +130,11 @@ export class UserFormComponent implements OnInit {
       this.usersService.updateUser(this.userId, updateData).subscribe({
         next: () => {
           if (data.roleId && data.roleId !== this.initialRoleId) {
-            this.usersService.changeRole(this.userId!, data.roleId).subscribe({
+            this.usersService.changeRole(
+              this.userId!,
+              data.roleId,
+              withErrorHandlingOptions({ skipGlobalNotification: true })
+            ).subscribe({
               next: () => this.finishSave(),
               error: () => {
                 this.notification.error(this.i18n.translate('users.roleChangeFailed'));

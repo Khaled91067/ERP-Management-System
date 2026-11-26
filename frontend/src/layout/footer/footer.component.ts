@@ -1,5 +1,4 @@
-import { Component, inject } from '@angular/core';
-import { APP_CONFIG } from '@core/config/app-config.token';
+import { Component } from '@angular/core';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
@@ -10,6 +9,5 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
   styleUrl: './footer.component.scss'
 })
 export class FooterComponent {
-  readonly config = inject(APP_CONFIG);
   readonly currentYear = new Date().getFullYear();
 }

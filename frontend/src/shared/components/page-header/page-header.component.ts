@@ -25,7 +25,6 @@ import { Breadcrumb } from '../../models/breadcrumb.model';
 export class PageHeaderComponent {
   readonly i18n = inject(TranslationService);
   readonly title = input.required<string>();
-  readonly description = input<string>();
   readonly breadcrumbs = input<Breadcrumb[]>([]);
   readonly actionLabel = input<string>('');
   readonly actionIcon = input<string>('');

@@ -20,8 +20,6 @@ export interface ProblemDetailsPayload {
   errors?: Record<string, string[] | string> | null;
   traceId?: string | null;
   correlationId?: string | null;
-  errorCode?: string | null;
-  code?: string | null;
   [key: string]: unknown;
 }
 
@@ -32,7 +30,6 @@ export interface NormalizedApiError {
   title: string | null;
   detail: string | null;
   translationKey: string;
-  translationParams?: Record<string, string | number>;
   userMessage: string;
   fieldErrors: Record<string, string[]>;
   correlationId: string | null;

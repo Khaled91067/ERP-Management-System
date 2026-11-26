@@ -7,8 +7,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { RolesService } from '../roles.service';
 import { FormValidationService } from '@core/errors/form-validation.service';
@@ -75,7 +73,9 @@ export const PERMISSION_MODULES: PermissionModule[] = [
     icon: 'receipt',
     permissions: [
       { key: 'PurchaseOrders.Read', labelKey: 'roles.permissionsMap.PurchaseOrders.Read' },
-      { key: 'PurchaseOrders.Write', labelKey: 'roles.permissionsMap.PurchaseOrders.Write' }
+      { key: 'PurchaseOrders.Write', labelKey: 'roles.permissionsMap.PurchaseOrders.Write' },
+      { key: 'PurchaseOrders.Approve', labelKey: 'roles.permissionsMap.PurchaseOrders.Approve' },
+      { key: 'PurchaseOrders.Receive', labelKey: 'roles.permissionsMap.PurchaseOrders.Receive' }
     ]
   },
   {
@@ -133,8 +133,6 @@ export const PERMISSION_MODULES: PermissionModule[] = [
     MatCardModule,
     MatCheckboxModule,
     MatIconModule,
-    MatDividerModule,
-    MatTooltipModule,
     PageHeaderComponent,
     TranslatePipe
   ],

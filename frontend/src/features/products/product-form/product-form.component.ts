@@ -51,7 +51,6 @@ export class ProductFormComponent implements OnInit {
   readonly productForm = this.fb.nonNullable.group({
     name: ['', Validators.required],
     sku: ['', Validators.required],
-    description: [''],
     categoryId: [null as number | null, Validators.required],
     unitPrice: [0, [Validators.required, Validators.min(0)]],
     costPrice: [0, [Validators.required, Validators.min(0)]],

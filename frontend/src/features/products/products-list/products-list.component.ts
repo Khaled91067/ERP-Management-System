@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -7,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
@@ -16,6 +17,8 @@ import { ProductsService } from '../products.service';
 import { Product } from '../models/product.model';
 import { CategoriesService } from '@features/categories/categories.service';
 import { Category } from '@features/categories/models/category.model';
+import { AuthService } from '@core/auth/auth.service';
+import { PERMISSIONS } from '@core/auth/permissions';
 import { TranslationService } from '@core/i18n/translation.service';
 import { NotificationService } from '@core/services/notification.service';
 import { ConfirmationDialogComponent } from '@shared/components/confirmation-dialog/confirmation-dialog.component';
@@ -36,7 +39,6 @@ import { LocaleCurrencyPipe, LocaleNumberPipe } from '@shared/pipes/localized-fo
     MatInputModule,
     MatFormFieldModule,
     MatSelectModule,
-    MatDialogModule,
     MatTooltipModule,
     PageHeaderComponent,
     TranslatePipe,
@@ -52,6 +54,9 @@ export class ProductsListComponent implements OnInit {
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
   private readonly i18n = inject(TranslationService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly authService = inject(AuthService);
+  readonly permissions = PERMISSIONS;
   readonly router = inject(Router);
 
   readonly columns = ['name', 'category', 'price', 'stock', 'actions'];
@@ -66,20 +71,24 @@ export class ProductsListComponent implements OnInit {
   readonly categoryControl = new FormControl<number | null>(null);
 
   ngOnInit(): void {
-    this.loadCategories();
+    if (this.authService.hasPermission(this.permissions.Categories.Read)) {
+      this.loadCategories();
+    }
     this.loadProducts();
 
     this.searchControl.valueChanges
-      .pipe(debounceTime(300), distinctUntilChanged())
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.pageIndex.set(0);
         this.loadProducts();
       });
 
-    this.categoryControl.valueChanges.subscribe(() => {
-      this.pageIndex.set(0);
-      this.loadProducts();
-    });
+    this.categoryControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.pageIndex.set(0);
+        this.loadProducts();
+      });
   }
 
   loadCategories(): void {

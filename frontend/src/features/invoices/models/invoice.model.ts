@@ -18,7 +18,6 @@ export interface Invoice {
   dueDate: string;
   status: string;
   totalAmount: number;
-  paidAt?: string;
   lines: InvoiceLine[];
 }
 

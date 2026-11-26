@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -7,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
@@ -16,6 +17,8 @@ import { EmployeesService } from '../employees.service';
 import { Employee } from '../models/employee.model';
 import { DepartmentsService } from '@features/departments/departments.service';
 import { Department } from '@features/departments/models/department.model';
+import { AuthService } from '@core/auth/auth.service';
+import { PERMISSIONS } from '@core/auth/permissions';
 import { TranslationService } from '@core/i18n/translation.service';
 import { NotificationService } from '@core/services/notification.service';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
@@ -36,7 +39,6 @@ import { LocaleCurrencyPipe, LocaleDatePipe } from '@shared/pipes/localized-form
     MatInputModule,
     MatFormFieldModule,
     MatSelectModule,
-    MatDialogModule,
     MatTooltipModule,
     PageHeaderComponent,
     TranslatePipe,
@@ -52,6 +54,9 @@ export class EmployeesListComponent implements OnInit {
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
   private readonly i18n = inject(TranslationService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly authService = inject(AuthService);
+  readonly permissions = PERMISSIONS;
   readonly router = inject(Router);
 
   readonly columns = ['name', 'role', 'hireDate', 'salary', 'actions'];
@@ -66,20 +71,24 @@ export class EmployeesListComponent implements OnInit {
   readonly departmentControl = new FormControl<number | null>(null);
 
   ngOnInit(): void {
-    this.loadDepartments();
+    if (this.authService.hasPermission(this.permissions.Departments.Read)) {
+      this.loadDepartments();
+    }
     this.loadEmployees();
 
     this.searchControl.valueChanges
-      .pipe(debounceTime(300), distinctUntilChanged())
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.pageIndex.set(0);
         this.loadEmployees();
       });
 
-    this.departmentControl.valueChanges.subscribe(() => {
-      this.pageIndex.set(0);
-      this.loadEmployees();
-    });
+    this.departmentControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.pageIndex.set(0);
+        this.loadEmployees();
+      });
   }
 
   loadDepartments(): void {

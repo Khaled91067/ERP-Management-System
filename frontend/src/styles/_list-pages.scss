@@ -1,0 +1,85 @@
+/* Shared styles for paginated CRUD list views */
+.table-toolbar {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .table-toolbar {
+    flex-direction: column;
+  }
+}
+
+.search-field {
+  flex: 1;
+  width: 100%;
+  max-width: 400px;
+}
+
+.filter-field {
+  width: 200px;
+}
+
+.table-container {
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  background-color: var(--surface-card);
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  transition: opacity 0.15s ease;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.actions-column {
+  width: 120px;
+  white-space: nowrap;
+  text-align: end;
+}
+
+.empty-cell {
+  text-align: center;
+  padding: 24px;
+  color: var(--text-secondary);
+}
+
+/* Stacked primary/secondary cell typography */
+.customer-info,
+.supplier-info,
+.user-info,
+.product-info,
+.invoice-ids,
+.date-info {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+}
+
+.customer-name,
+.supplier-name,
+.user-name,
+.product-name,
+.invoice-number,
+.order-id,
+.dept-name,
+.emp-name,
+.emp-position,
+.role-name {
+  font-weight: 500;
+}
+
+.customer-email,
+.supplier-email,
+.user-email,
+.product-sku,
+.emp-email,
+.emp-dept {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}

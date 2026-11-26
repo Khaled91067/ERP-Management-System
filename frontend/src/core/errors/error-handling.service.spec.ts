@@ -16,15 +16,14 @@ describe('Centralized Error Handling & Form Validation Architecture', () => {
   let errorService: ErrorHandlingService;
   let formValidation: FormValidationService;
   let i18n: TranslationService;
-  let notificationSpy: { error: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn> };
+  let notificationSpy: { error: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     localStorage.clear();
     notificationSpy = {
       error: vi.fn(),
       warning: vi.fn(),
-      success: vi.fn(),
-      info: vi.fn()
+      success: vi.fn()
     };
 
     TestBed.configureTestingModule({

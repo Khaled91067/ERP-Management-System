@@ -1,7 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/services/api.service';
 import { AuthService } from '@core/auth/auth.service';
-import { Observable, forkJoin, map, of, catchError } from 'rxjs';
+import { PERMISSIONS } from '@core/auth/permissions';
+import { PaginatedResult } from '@core/models/api-response.model';
+import { Customer } from '@features/customers/models/customer.model';
+import { Order } from '@features/orders/models/order.model';
+import { Product } from '@features/products/models/product.model';
+import { Observable, forkJoin, map, of } from 'rxjs';
 import { DashboardData, LowStockAlert, RecentOrder } from './models/dashboard.model';
 
 @Injectable({
@@ -12,33 +17,41 @@ export class DashboardService {
   private readonly authService = inject(AuthService);
 
   getDashboardData(): Observable<DashboardData> {
-    const emptyPage = { items: [], total: 0 };
+    const emptyPage = <T>(): PaginatedResult<T> => ({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 1,
+      totalPages: 0
+    });
 
-    const orders$ = this.authService.hasPermission('Orders.Read')
-      ? this.apiService.getAll<any>('orders', { page: 1, pageSize: 100 }).pipe(catchError(() => of(emptyPage)))
-      : of(emptyPage);
+    const orders$ = this.authService.hasPermission(PERMISSIONS.Orders.Read)
+      ? this.apiService.getAll<Order>('orders', { page: 1, pageSize: 100 })
+      : of(emptyPage<Order>());
 
-    const products$ = this.authService.hasPermission('Products.Read')
-      ? this.apiService.getAll<any>('products', { page: 1, pageSize: 100 }).pipe(catchError(() => of(emptyPage)))
-      : of(emptyPage);
+    const products$ = this.authService.hasPermission(PERMISSIONS.Products.Read)
+      ? this.apiService.getAll<Product>('products', { page: 1, pageSize: 100 })
+      : of(emptyPage<Product>());
 
-    const customers$ = this.authService.hasPermission('Customers.Read')
-      ? this.apiService.getAll<any>('customers', { page: 1, pageSize: 1 }).pipe(catchError(() => of(emptyPage)))
-      : of(emptyPage);
+    const customers$ = this.authService.hasPermission(PERMISSIONS.Customers.Read)
+      ? this.apiService.getAll<Customer>('customers', { page: 1, pageSize: 1 })
+      : of(emptyPage<Customer>());
 
     return forkJoin([orders$, products$, customers$]).pipe(
       map(([orders, products, customers]) => {
-        const orderItems = orders?.items || [];
-        const productItems = products?.items || [];
+        const orderItems = orders.items;
+        const productItems = products.items;
 
-        // Calculate metrics
-        const totalRevenue = orderItems.reduce((sum: number, order: any) => sum + (order.totalAmount || 0), 0);
-        
+        // Calculate metrics (exclude cancelled orders from revenue)
+        const totalRevenue = orderItems
+          .filter(order => order.status?.toLowerCase() !== 'cancelled')
+          .reduce((sum, order) => sum + (order.totalAmount || 0), 0);
+
         // Find low stock products
         const lowStockProducts: LowStockAlert[] = productItems
-          .filter((p: any) => (p.stockQuantity ?? 0) <= (p.reorderLevel ?? 0))
+          .filter(p => (p.stockQuantity ?? 0) <= (p.reorderLevel ?? 0))
           .slice(0, 5)
-          .map((p: any) => ({
+          .map(p => ({
             id: p.id,
             name: p.name || 'Unnamed Product',
             sku: p.sku || 'N/A',
@@ -48,9 +61,9 @@ export class DashboardService {
 
         // Get recent orders
         const recentOrders: RecentOrder[] = [...orderItems]
-          .sort((a: any, b: any) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime())
+          .sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime())
           .slice(0, 5)
-          .map((o: any) => ({
+          .map(o => ({
             id: o.id,
             orderDate: o.orderDate,
             customerName: o.customerName || `Customer #${o.customerId}`,
@@ -61,9 +74,9 @@ export class DashboardService {
         return {
           metrics: {
             totalRevenue,
-            totalOrders: orders?.total ?? orderItems.length,
-            totalProducts: products?.total ?? productItems.length,
-            totalCustomers: customers?.total ?? 0
+            totalOrders: orders.total ?? orderItems.length,
+            totalProducts: products.total ?? productItems.length,
+            totalCustomers: customers.total ?? 0
           },
           recentOrders,
           lowStockProducts

@@ -5,6 +5,8 @@
 
 /* Angular Material custom theme */
 @use './styles/material-theme';
+@use './styles/list-pages';
+@use './styles/form-pages';
 
 /* ---------------------------------------------------------
    1. CSS CUSTOM PROPERTIES (SEMANTIC DESIGN TOKENS)
@@ -32,17 +34,12 @@
   --header-bg: #FFFFFF;
   --footer-bg: #F8FAFC;
 
-  /* Interactive Surfaces */
-  --surface-hover: #F1F5F9;
-  --surface-selected: #EEF4F7;
-
   /* Text */
   --text-primary: #0F172A;
   --text-secondary: #475569;
   --text-tertiary: #64748B;
   --text-disabled: #94A3B8;
   --text-placeholder: #94A3B8;
-  --text-inverse: #FFFFFF;
 
   /* Borders */
   --border-default: #E2E8F0;
@@ -66,7 +63,6 @@
   --status-success-bg: #F0FDF4;
   --status-success-border: #BBF7D0;
   --status-success-text: #15803D;
-  --status-success-icon: #15803D;
 
   --status-warning-bg: #FFFBEB;
   --status-warning-border: #FDE68A;
@@ -76,12 +72,10 @@
   --status-error-bg: #FEF2F2;
   --status-error-border: #FECACA;
   --status-error-text: #B91C1C;
-  --status-error-icon: #B91C1C;
 
   --status-info-bg: #EFF6FF;
   --status-info-border: #BFDBFE;
   --status-info-text: #1D4ED8;
-  --status-info-icon: #1D4ED8;
 
   --status-neutral-bg: #F8FAFC;
   --status-neutral-border: #E2E8F0;
@@ -90,14 +84,10 @@
 
   /* Interactive States & Focus */
   --btn-hover-bg: #F1F5F9;
-  --btn-active-bg: #E2E8F0;
   --input-hover-border: #94A3B8;
   --input-focus-border: var(--primary-base);
   --input-focus-ring: rgba(198, 106, 69, 0.25);
   --table-row-hover: #F1F5F9;
-  --table-row-selected: #EEF4F7;
-  --nav-item-hover: #F1F5F9;
-  --nav-item-selected: #F5E6DE;
 
   /* Shapes */
   --radius-input: 8px;
@@ -116,7 +106,6 @@
   /* Motion Transitions */
   --transition-hover: 150ms ease;
   --transition-button: 150ms ease;
-  --transition-sidebar: 180ms ease;
   --transition-card: 180ms ease;
 }
 
@@ -154,7 +143,7 @@ html, body {
   color: var(--text-primary);
 }
 
-.card-title, .mat-mdc-card-title {
+.mat-mdc-card-title {
   font-size: 18px !important;
   font-weight: 600 !important;
   color: var(--text-primary);
@@ -288,11 +277,6 @@ html, body {
   transform: scaleX(-1);
 }
 
-.actions-column {
-  white-space: nowrap;
-  text-align: end;
-}
-
 /* Standardized Material Table Header & Cell Styling */
 .mat-mdc-header-cell {
   font-size: 13px !important;
@@ -338,18 +322,6 @@ html, body {
   background: var(--primary-base);
 }
 
-.mat-mdc-row.selected-row {
-  background-color: var(--table-row-selected);
-}
-
-.mat-mdc-card {
-  transition: box-shadow var(--transition-card), transform var(--transition-card);
-}
-
-.mat-mdc-card:hover {
-  box-shadow: var(--shadow-md);
-}
-
 /* Focus state accessibility override */
 *:focus-visible {
   outline: 2px solid var(--input-focus-border);
@@ -358,127 +330,7 @@ html, body {
 }
 
 /* ---------------------------------------------------------
-   4. LAYOUT COMPONENT GLOBAL STYLES (CSS ONLY)
-   --------------------------------------------------------- */
-app-sidebar {
-  .sidebar-inner {
-    background-color: var(--sidebar-bg);
-    color: var(--text-primary);
-    border-inline-end: 1px solid var(--border-default);
-  }
-
-  .brand {
-    border-bottom: 1px solid var(--border-divider);
-  }
-
-  .brand-icon {
-    color: var(--primary-base);
-  }
-
-  .brand-text {
-    color: var(--text-primary);
-    font-weight: 600;
-  }
-
-  .collapse-toggle-btn {
-    color: var(--text-secondary);
-
-    &:hover {
-      background-color: var(--btn-hover-bg);
-      color: var(--text-primary);
-    }
-  }
-
-  .nav-group-header {
-    color: var(--text-secondary);
-    font-weight: 600;
-
-    .group-icon {
-      color: var(--text-secondary);
-      opacity: 1;
-    }
-
-    &:hover {
-      background-color: var(--btn-hover-bg);
-      color: var(--text-primary);
-
-      .group-icon {
-        color: var(--text-primary);
-      }
-    }
-
-    &.active-group {
-      color: var(--primary-base);
-
-      .group-icon {
-        color: var(--primary-base);
-      }
-    }
-  }
-
-  .nav-items-container.sub-level {
-    border-inline-start: 1px solid var(--border-divider);
-  }
-
-  .nav-item-link {
-    color: var(--text-primary);
-    font-weight: 500;
-    border-radius: var(--radius-button);
-    transition: background-color 0.15s ease, color 0.15s ease;
-
-    .nav-icon {
-      color: var(--text-secondary);
-      opacity: 1;
-    }
-
-    &:hover {
-      background-color: var(--nav-item-hover);
-      color: var(--text-primary);
-
-      .nav-icon {
-        color: var(--text-primary);
-      }
-    }
-
-    &.active {
-      background-color: var(--nav-item-selected);
-      color: var(--primary-base);
-
-      .nav-icon {
-        color: var(--primary-base);
-      }
-    }
-  }
-}
-
-app-header {
-  .header {
-    background-color: var(--header-bg);
-    border-bottom: 1px solid var(--border-default);
-    color: var(--text-primary);
-  }
-
-  .app-title {
-    color: var(--text-primary);
-  }
-
-  .user-role-badge {
-    background-color: var(--primary-light);
-    color: var(--primary-base);
-    border: 1px solid var(--input-focus-ring);
-  }
-}
-
-app-footer {
-  .footer {
-    background-color: var(--footer-bg);
-    border-top: 1px solid var(--border-divider);
-    color: var(--text-secondary);
-  }
-}
-
-/* ---------------------------------------------------------
-   5. UTILITY CLASSES & BADGES
+   4. UTILITY CLASSES & BADGES
    --------------------------------------------------------- */
 .page-container {
   padding: 24px;
@@ -487,14 +339,6 @@ app-footer {
   box-sizing: border-box;
   margin: 0 auto;
   transition: padding 0.15s ease;
-}
-
-.table-container {
-  max-width: 100%;
-  width: 100%;
-  box-sizing: border-box;
-  overflow-x: auto;
-  transition: opacity 0.15s ease;
 }
 
 @media (max-width: 600px) {
@@ -509,39 +353,12 @@ app-footer {
   }
 }
 
-.flex-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.flex-spacer {
-  flex: 1;
-}
-
-.text-right,
-.text-end {
+.text-right {
   text-align: end !important;
-}
-
-.text-start {
-  text-align: start !important;
 }
 
 .text-secondary {
   color: var(--text-secondary);
-}
-
-.text-success {
-  color: var(--status-success-text);
-}
-
-.text-warning {
-  color: var(--status-warning-text);
-}
-
-.text-error {
-  color: var(--status-error-text);
 }
 
 /* Semantic Badges */
@@ -559,35 +376,30 @@ app-footer {
     background-color: var(--status-success-bg);
     border: 1px solid var(--status-success-border);
     color: var(--status-success-text);
-    mat-icon { color: var(--status-success-icon); }
   }
 
   &.badge-warning {
     background-color: var(--status-warning-bg);
     border: 1px solid var(--status-warning-border);
     color: var(--status-warning-text);
-    mat-icon { color: var(--status-warning-icon); }
   }
 
   &.badge-error {
     background-color: var(--status-error-bg);
     border: 1px solid var(--status-error-border);
     color: var(--status-error-text);
-    mat-icon { color: var(--status-error-icon); }
   }
 
   &.badge-info {
     background-color: var(--status-info-bg);
     border: 1px solid var(--status-info-border);
     color: var(--status-info-text);
-    mat-icon { color: var(--status-info-icon); }
   }
 
   &.badge-neutral {
     background-color: var(--status-neutral-bg);
     border: 1px solid var(--status-neutral-border);
     color: var(--status-neutral-text);
-    mat-icon { color: var(--status-neutral-icon); }
   }
 }
 

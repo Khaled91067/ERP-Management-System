@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpErrorResponse, HttpRequest } from '@angular/common/http';
 import { TranslationService } from '@core/i18n/translation.service';
 import { NotificationService } from '@core/services/notification.service';
@@ -20,8 +20,6 @@ export class ErrorHandlingService {
   private readonly notification = inject(NotificationService);
   private readonly formValidation = inject(FormValidationService);
 
-  readonly lastError = signal<NormalizedApiError | null>(null);
-
   private lastNotifiedKey: string | null = null;
   private lastNotifiedTime = 0;
 
@@ -42,8 +40,6 @@ export class ErrorHandlingService {
     } else if (activeForm) {
       this.formValidation.clearActiveForm(activeForm);
     }
-
-    this.lastError.set(normalized);
 
     const skipGlobalNotification = req?.context.get(SKIP_GLOBAL_ERROR_NOTIFICATION) ?? false;
     if (!skipGlobalNotification && !normalized.handledByForm) {
@@ -122,7 +118,7 @@ export class ErrorHandlingService {
     this.lastNotifiedTime = now;
 
     // Re-translate at notification time so current language is always respected
-    const message = this.i18n.translate(normalized.translationKey, normalized.translationParams);
+    const message = this.i18n.translate(normalized.translationKey);
 
     if (normalized.category === 'rateLimit') {
       this.notification.warning(message);

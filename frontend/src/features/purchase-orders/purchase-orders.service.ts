@@ -15,10 +15,6 @@ export class PurchaseOrdersService {
     return this.apiService.getAll<PurchaseOrder>(this.endpoint, params);
   }
 
-  getPurchaseOrder(id: number): Observable<PurchaseOrder> {
-    return this.apiService.getById<PurchaseOrder>(this.endpoint, id);
-  }
-
   createPurchaseOrder(data: Partial<PurchaseOrder>): Observable<number> {
     return this.apiService.create<Partial<PurchaseOrder>, number>(this.endpoint, data);
   }
@@ -28,11 +24,11 @@ export class PurchaseOrdersService {
   }
 
   approveOrder(id: number): Observable<void> {
-    return this.apiService.patch<{ status: string }, void>(this.endpoint, id, 'status', { status: 'Approved' });
+    return this.apiService.create<Record<string, never>, void>(`${this.endpoint}/${id}/approve`, {});
   }
 
   receiveOrder(id: number): Observable<void> {
-    return this.apiService.patch<{ status: string }, void>(this.endpoint, id, 'status', { status: 'Received' });
+    return this.apiService.create<Record<string, never>, void>(`${this.endpoint}/${id}/receive`, {});
   }
 
   cancelOrder(id: number): Observable<void> {

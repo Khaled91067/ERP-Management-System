@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -8,7 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
@@ -16,6 +17,8 @@ import { PurchaseOrdersService } from '../purchase-orders.service';
 import { PurchaseOrder } from '../models/purchase-order.model';
 import { SuppliersService } from '@features/suppliers/suppliers.service';
 import { Supplier } from '@features/suppliers/models/supplier.model';
+import { AuthService } from '@core/auth/auth.service';
+import { PERMISSIONS } from '@core/auth/permissions';
 import { TranslationService } from '@core/i18n/translation.service';
 import { NotificationService } from '@core/services/notification.service';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
@@ -37,7 +40,6 @@ import { LocaleCurrencyPipe, LocaleDatePipe } from '@shared/pipes/localized-form
     MatFormFieldModule,
     MatSelectModule,
     MatMenuModule,
-    MatDialogModule,
     PageHeaderComponent,
     StatusBadgeComponent,
     TranslatePipe,
@@ -53,6 +55,9 @@ export class PurchaseOrdersListComponent implements OnInit {
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
   private readonly i18n = inject(TranslationService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly authService = inject(AuthService);
+  readonly permissions = PERMISSIONS;
   readonly router = inject(Router);
 
   readonly columns = ['id', 'supplier', 'orderDate', 'deliveryDate', 'total', 'status', 'actions'];
@@ -68,25 +73,31 @@ export class PurchaseOrdersListComponent implements OnInit {
   readonly statusControl = new FormControl<string | null>(null);
 
   ngOnInit(): void {
-    this.loadSuppliers();
+    if (this.authService.hasPermission(this.permissions.Suppliers.Read)) {
+      this.loadSuppliers();
+    }
     this.loadOrders();
 
     this.searchControl.valueChanges
-      .pipe(debounceTime(300), distinctUntilChanged())
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.pageIndex.set(0);
         this.loadOrders();
       });
 
-    this.supplierControl.valueChanges.subscribe(() => {
-      this.pageIndex.set(0);
-      this.loadOrders();
-    });
+    this.supplierControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.pageIndex.set(0);
+        this.loadOrders();
+      });
 
-    this.statusControl.valueChanges.subscribe(() => {
-      this.pageIndex.set(0);
-      this.loadOrders();
-    });
+    this.statusControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.pageIndex.set(0);
+        this.loadOrders();
+      });
   }
 
   loadSuppliers(): void {
