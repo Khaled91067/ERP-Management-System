@@ -26,9 +26,7 @@
   <ItemGroup>
     <None Update="Persistence\SeedData\**\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Persistence\SeedData\users.json" Condition="'$(Configuration)' == 'Release'">
-      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
   </ItemGroup>
 
