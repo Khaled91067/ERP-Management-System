@@ -5,16 +5,14 @@ services:
     restart: unless-stopped
     environment:
       - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd}
+      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD must be set in .env}
       - MSSQL_PID=Developer
-    ports:
-      - "1433:1433"
     networks:
       - erp-network
     volumes:
       - mssql_data:/var/opt/mssql
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd}\" -C -Q \"SELECT 1\" || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd}\" -Q \"SELECT 1\""]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q \"SELECT 1\" || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -Q \"SELECT 1\""]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -24,32 +22,46 @@ services:
     image: redis:7-alpine
     container_name: erp-redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}"]
     networks:
       - erp-network
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
 
   erp-backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        BUILD_CONFIGURATION: ${BUILD_CONFIGURATION:-Release}
     image: erp-backend:latest
     container_name: erp-backend-container
     restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
       - ASPNETCORE_HTTP_PORTS=8080
-      - ConnectionStrings__DefaultConnection=Server=erp-sqlserver,1433;Database=ERPDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd};TrustServerCertificate=True;
-      - ConnectionStrings__RedisConnection=erp-redis:6379
+      - Database__AutoMigrate=${DATABASE_AUTO_MIGRATE:-false}
+      - ConnectionStrings__DefaultConnection=Server=erp-sqlserver,1433;Database=ERPDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD must be set in .env};TrustServerCertificate=True;
+      - ConnectionStrings__RedisConnection=erp-redis:6379,password=${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
+      - Jwt__Secret=${JWT_SECRET:?JWT_SECRET must be set (minimum 32 characters) in .env}
+      - Jwt__Issuer=${JWT_ISSUER:-ERP.Api}
+      - Jwt__Audience=${JWT_AUDIENCE:-ERP.Client}
+      - Jwt__ExpiryMinutes=${JWT_EXPIRY_MINUTES:-15}
+      - Auth__RequireSecureCookies=${AUTH_REQUIRE_SECURE_COOKIES:-false}
+      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN:-http://localhost:4200}
     depends_on:
       erp-sqlserver:
         condition: service_healthy
       erp-redis:
-        condition: service_started
+        condition: service_healthy
     networks:
       - erp-network
 
