@@ -4,15 +4,17 @@ export type UserRole =
   | 'Purchasing'
   | 'Warehouse'
   | 'Finance'
-  | 'HR';
+  | 'HR'
+  | string;
 
 export interface User {
   id: string;
   email: string;
   firstName: string;
   lastName: string;
-  avatarUrl?: string;
+  fullName?: string;
   role: UserRole;
+  roles?: string[];
   permissions: string[];
   isActive: boolean;
 }

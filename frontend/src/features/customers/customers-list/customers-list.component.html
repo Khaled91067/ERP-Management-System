@@ -2,7 +2,7 @@
   <app-page-header
     [title]="'customers.title' | translate"
     [breadcrumbs]="[{ label: 'Sales' }, { label: 'Customers' }]"
-    [actionLabel]="'customers.newCustomer' | translate"
+    [actionLabel]="authService.hasPermission(permissions.Customers.Write) ? ('customers.newCustomer' | translate) : ''"
     actionIcon="add"
     (action)="router.navigate(['/admin/customers/new'])"
   />
@@ -42,14 +42,16 @@
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef class="actions-column">{{ 'common.actions' | translate }}</th>
         <td mat-cell *matCellDef="let customer" class="actions-column">
-          <button mat-icon-button color="primary" [routerLink]="['/admin/customers', customer.id, 'edit']"
-                  [matTooltip]="'customers.editCustomer' | translate" [attr.aria-label]="'customers.editCustomer' | translate">
-            <mat-icon>edit</mat-icon>
-          </button>
-          <button mat-icon-button color="warn" (click)="deleteCustomer(customer)"
-                  [matTooltip]="'customers.deleteCustomer' | translate" [attr.aria-label]="'customers.deleteCustomer' | translate">
-            <mat-icon>delete</mat-icon>
-          </button>
+          @if (authService.hasPermission(permissions.Customers.Write)) {
+            <button mat-icon-button color="primary" [routerLink]="['/admin/customers', customer.id, 'edit']"
+                    [matTooltip]="'customers.editCustomer' | translate" [attr.aria-label]="'customers.editCustomer' | translate">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button color="warn" (click)="deleteCustomer(customer)"
+                    [matTooltip]="'customers.deleteCustomer' | translate" [attr.aria-label]="'customers.deleteCustomer' | translate">
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
         </td>
       </ng-container>
 

@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../core/auth/auth.service';
+import { PERMISSIONS } from '../../core/auth/permissions';
 import { TranslationService } from '../../core/i18n/translation.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { NavGroup } from '../models/nav.model';
@@ -43,47 +44,47 @@ export class SidebarComponent implements OnInit {
       name: 'Sales',
       icon: 'trending_up',
       items: [
-        { label: 'Orders', route: '/admin/orders', icon: 'shopping_cart' },
-        { label: 'Customers', route: '/admin/customers', icon: 'people' }
+        { label: 'Orders', route: '/admin/orders', icon: 'shopping_cart', permissions: [PERMISSIONS.Orders.Read] },
+        { label: 'Customers', route: '/admin/customers', icon: 'people', permissions: [PERMISSIONS.Customers.Read] }
       ]
     },
     {
       name: 'Inventory',
       icon: 'inventory',
       items: [
-        { label: 'Products', route: '/admin/products', icon: 'inventory_2' },
-        { label: 'Categories', route: '/admin/categories', icon: 'category' }
+        { label: 'Products', route: '/admin/products', icon: 'inventory_2', permissions: [PERMISSIONS.Products.Read] },
+        { label: 'Categories', route: '/admin/categories', icon: 'category', permissions: [PERMISSIONS.Categories.Read] }
       ]
     },
     {
       name: 'Purchasing',
       icon: 'local_shipping',
       items: [
-        { label: 'Suppliers', route: '/admin/suppliers', icon: 'store' },
-        { label: 'Purchase Orders', route: '/admin/purchase-orders', icon: 'receipt' }
+        { label: 'Suppliers', route: '/admin/suppliers', icon: 'store', permissions: [PERMISSIONS.Suppliers.Read] },
+        { label: 'Purchase Orders', route: '/admin/purchase-orders', icon: 'receipt', permissions: [PERMISSIONS.PurchaseOrders.Read] }
       ]
     },
     {
       name: 'Finance',
       icon: 'account_balance',
       items: [
-        { label: 'Invoices', route: '/admin/invoices', icon: 'request_quote' }
+        { label: 'Invoices', route: '/admin/invoices', icon: 'request_quote', permissions: [PERMISSIONS.Invoices.Read] }
       ]
     },
     {
       name: 'HR',
       icon: 'groups',
       items: [
-        { label: 'Employees', route: '/admin/employees', icon: 'badge' },
-        { label: 'Departments', route: '/admin/departments', icon: 'domain' }
+        { label: 'Employees', route: '/admin/employees', icon: 'badge', permissions: [PERMISSIONS.Employees.Read] },
+        { label: 'Departments', route: '/admin/departments', icon: 'domain', permissions: [PERMISSIONS.Departments.Read] }
       ]
     },
     {
       name: 'Settings',
       icon: 'settings',
       items: [
-        { label: 'Users', route: '/admin/users', icon: 'manage_accounts' },
-        { label: 'Roles', route: '/admin/roles', icon: 'security' }
+        { label: 'Users', route: '/admin/users', icon: 'manage_accounts', permissions: [PERMISSIONS.Users.Read] },
+        { label: 'Roles', route: '/admin/roles', icon: 'security', permissions: [PERMISSIONS.Roles.Read] }
       ]
     }
   ];
@@ -91,18 +92,14 @@ export class SidebarComponent implements OnInit {
   private readonly authService = inject(AuthService);
 
   get filteredNavGroups(): NavGroup[] {
-    const role = this.authService.userRole();
-    if (role === 'Administrator') return this.navGroups;
-
-    return this.navGroups.filter(g => {
-      if (g.name === 'Overview') return true;
-      if (g.name === 'Sales' && (role === 'Sales')) return true;
-      if (g.name === 'Inventory' && (role === 'Warehouse' || role === 'Sales' || role === 'Purchasing')) return true;
-      if (g.name === 'Purchasing' && role === 'Purchasing') return true;
-      if (g.name === 'Finance' && role === 'Finance') return true;
-      if (g.name === 'HR' && role === 'HR') return true;
-      return false;
-    });
+    return this.navGroups
+      .map(group => ({
+        ...group,
+        items: group.items.filter(item =>
+          !item.permissions?.length || this.authService.hasAnyPermission(item.permissions)
+        )
+      }))
+      .filter(group => group.items.length > 0);
   }
 
   ngOnInit(): void {

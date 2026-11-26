@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -36,6 +36,7 @@ export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly notification = inject(NotificationService);
   private readonly formValidation = inject(FormValidationService);
   private readonly i18n = inject(TranslationService);
@@ -65,11 +66,19 @@ export class LoginComponent {
       .subscribe({
         next: () => {
           this.notification.success(this.i18n.translate('auth.loginSuccess'));
-          this.router.navigate(['/admin/dashboard']);
+          this.router.navigateByUrl(this.getSafeReturnUrl());
         },
         error: () => {
           // Handled centrally by errorInterceptor & FormValidationService
         }
       });
+  }
+
+  private getSafeReturnUrl(): string {
+    const raw = this.route.snapshot.queryParamMap.get('returnUrl')?.trim();
+    if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\') || raw.startsWith('/auth/login')) {
+      return '/admin/dashboard';
+    }
+    return raw;
   }
 }

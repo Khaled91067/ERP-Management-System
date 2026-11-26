@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { permissionGuard } from '@core/guards/permission.guard';
+import { PERMISSIONS } from '@core/auth/permissions';
 
 export const SUPPLIERS_ROUTES: Routes = [
   {
@@ -7,10 +9,12 @@ export const SUPPLIERS_ROUTES: Routes = [
   },
   {
     path: 'new',
+    canActivate: [permissionGuard(PERMISSIONS.Suppliers.Write)],
     loadComponent: () => import('./supplier-form/supplier-form.component').then(m => m.SupplierFormComponent)
   },
   {
     path: ':id/edit',
+    canActivate: [permissionGuard(PERMISSIONS.Suppliers.Write)],
     loadComponent: () => import('./supplier-form/supplier-form.component').then(m => m.SupplierFormComponent)
   }
 ];

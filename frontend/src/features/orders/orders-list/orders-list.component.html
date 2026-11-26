@@ -2,7 +2,7 @@
   <app-page-header
     [title]="'orders.title' | translate"
     [breadcrumbs]="[{ label: 'Sales' }, { label: 'Orders' }]"
-    [actionLabel]="'orders.newOrder' | translate"
+    [actionLabel]="authService.hasPermission(permissions.Orders.Write) ? ('orders.newOrder' | translate) : ''"
     actionIcon="add"
     (action)="router.navigate(['/admin/orders/new'])"
   />
@@ -13,15 +13,17 @@
       <input matInput [formControl]="searchControl" [placeholder]="'orders.searchPlaceholder' | translate">
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
-      <mat-label>{{ 'orders.customer' | translate }}</mat-label>
-      <mat-select [formControl]="customerControl">
-        <mat-option [value]="null">{{ 'common.allCustomers' | translate }}</mat-option>
-        @for (customer of customers(); track customer.id) {
-          <mat-option [value]="customer.id">{{ customer.name }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+    @if (authService.hasPermission(permissions.Customers.Read)) {
+      <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
+        <mat-label>{{ 'orders.customer' | translate }}</mat-label>
+        <mat-select [formControl]="customerControl">
+          <mat-option [value]="null">{{ 'common.allCustomers' | translate }}</mat-option>
+          @for (customer of customers(); track customer.id) {
+            <mat-option [value]="customer.id">{{ customer.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
 
     <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
       <mat-label>{{ 'common.status' | translate }}</mat-label>
@@ -68,33 +70,37 @@
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef class="actions-column">{{ 'common.actions' | translate }}</th>
         <td mat-cell *matCellDef="let order" class="actions-column">
-          <button mat-icon-button [matMenuTriggerFor]="menu" [attr.aria-label]="'orders.orderOptions' | translate">
-            <mat-icon>more_vert</mat-icon>
-          </button>
-          <mat-menu #menu="matMenu">
-            @if (authService.hasPermission('Invoices.Write')) {
-              <button mat-menu-item (click)="generateInvoice(order)" [disabled]="order.status === 'Cancelled'">
-                <mat-icon>receipt</mat-icon>
-                <span>{{ 'orders.generateInvoice' | translate }}</span>
-              </button>
-            }
-            <button mat-menu-item (click)="updateStatus(order, 'Shipped')" [disabled]="order.status !== 'Pending'">
-              <mat-icon>local_shipping</mat-icon>
-              <span>{{ 'orders.markAsShipped' | translate }}</span>
+          @if (authService.hasAnyPermission([permissions.Invoices.Write, permissions.Orders.Write])) {
+            <button mat-icon-button [matMenuTriggerFor]="menu" [attr.aria-label]="'orders.orderOptions' | translate">
+              <mat-icon>more_vert</mat-icon>
             </button>
-            <button mat-menu-item (click)="updateStatus(order, 'Delivered')" [disabled]="order.status !== 'Shipped'">
-              <mat-icon>done_all</mat-icon>
-              <span>{{ 'orders.markAsDelivered' | translate }}</span>
-            </button>
-            <button mat-menu-item (click)="updateStatus(order, 'Cancelled')" [disabled]="order.status === 'Delivered' || order.status === 'Cancelled'">
-              <mat-icon>cancel</mat-icon>
-              <span>{{ 'orders.cancelOrder' | translate }}</span>
-            </button>
-            <button mat-menu-item (click)="deleteOrder(order)">
-              <mat-icon color="warn">delete</mat-icon>
-              <span>{{ 'common.delete' | translate }}</span>
-            </button>
-          </mat-menu>
+            <mat-menu #menu="matMenu">
+              @if (authService.hasPermission(permissions.Invoices.Write)) {
+                <button mat-menu-item (click)="generateInvoice(order)" [disabled]="order.status === 'Cancelled'">
+                  <mat-icon>receipt</mat-icon>
+                  <span>{{ 'orders.generateInvoice' | translate }}</span>
+                </button>
+              }
+              @if (authService.hasPermission(permissions.Orders.Write)) {
+                <button mat-menu-item (click)="updateStatus(order, 'Shipped')" [disabled]="order.status !== 'Pending'">
+                  <mat-icon>local_shipping</mat-icon>
+                  <span>{{ 'orders.markAsShipped' | translate }}</span>
+                </button>
+                <button mat-menu-item (click)="updateStatus(order, 'Delivered')" [disabled]="order.status !== 'Shipped'">
+                  <mat-icon>done_all</mat-icon>
+                  <span>{{ 'orders.markAsDelivered' | translate }}</span>
+                </button>
+                <button mat-menu-item (click)="updateStatus(order, 'Cancelled')" [disabled]="order.status === 'Delivered' || order.status === 'Cancelled'">
+                  <mat-icon>cancel</mat-icon>
+                  <span>{{ 'orders.cancelOrder' | translate }}</span>
+                </button>
+                <button mat-menu-item (click)="deleteOrder(order)">
+                  <mat-icon color="warn">delete</mat-icon>
+                  <span>{{ 'common.delete' | translate }}</span>
+                </button>
+              }
+            </mat-menu>
+          }
         </td>
       </ng-container>
 

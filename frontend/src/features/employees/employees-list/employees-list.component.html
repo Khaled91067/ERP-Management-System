@@ -2,7 +2,7 @@
   <app-page-header
     [title]="'employees.title' | translate"
     [breadcrumbs]="[{ label: 'HR' }, { label: 'Employees' }]"
-    [actionLabel]="'employees.newEmployee' | translate"
+    [actionLabel]="authService.hasPermission(permissions.Employees.Write) ? ('employees.newEmployee' | translate) : ''"
     actionIcon="person_add"
     (action)="router.navigate(['/admin/employees/new'])"
   />
@@ -13,15 +13,17 @@
       <input matInput [formControl]="searchControl" [placeholder]="'employees.searchPlaceholder' | translate">
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
-      <mat-label>{{ 'employees.department' | translate }}</mat-label>
-      <mat-select [formControl]="departmentControl">
-        <mat-option [value]="null">{{ 'common.allDepartments' | translate }}</mat-option>
-        @for (dept of departments(); track dept.id) {
-          <mat-option [value]="dept.id">{{ dept.name }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+    @if (authService.hasPermission(permissions.Departments.Read)) {
+      <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
+        <mat-label>{{ 'employees.department' | translate }}</mat-label>
+        <mat-select [formControl]="departmentControl">
+          <mat-option [value]="null">{{ 'common.allDepartments' | translate }}</mat-option>
+          @for (dept of departments(); track dept.id) {
+            <mat-option [value]="dept.id">{{ dept.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
   </div>
 
   <div class="table-container mat-elevation-z0">
@@ -56,14 +58,16 @@
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef class="actions-column">{{ 'common.actions' | translate }}</th>
         <td mat-cell *matCellDef="let emp" class="actions-column">
-          <a mat-icon-button color="primary" [routerLink]="['/admin/employees', emp.id, 'edit']"
-             [matTooltip]="'employees.editEmployee' | translate" [attr.aria-label]="'employees.editEmployee' | translate">
-            <mat-icon>edit</mat-icon>
-          </a>
-          <button mat-icon-button color="warn" (click)="deleteEmployee(emp)"
-                  [matTooltip]="'employees.deleteEmployee' | translate" [attr.aria-label]="'employees.deleteEmployee' | translate">
-            <mat-icon>delete</mat-icon>
-          </button>
+          @if (authService.hasPermission(permissions.Employees.Write)) {
+            <a mat-icon-button color="primary" [routerLink]="['/admin/employees', emp.id, 'edit']"
+               [matTooltip]="'employees.editEmployee' | translate" [attr.aria-label]="'employees.editEmployee' | translate">
+              <mat-icon>edit</mat-icon>
+            </a>
+            <button mat-icon-button color="warn" (click)="deleteEmployee(emp)"
+                    [matTooltip]="'employees.deleteEmployee' | translate" [attr.aria-label]="'employees.deleteEmployee' | translate">
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
         </td>
       </ng-container>
 

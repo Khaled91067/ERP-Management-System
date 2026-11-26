@@ -2,6 +2,7 @@ import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { BehaviorSubject, catchError, filter, switchMap, take, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
+import { APP_CONFIG } from '../config/app-config.token';
 import { IS_AUTH_RETRY } from '../http/http-context.tokens';
 
 let isRefreshing = false;
@@ -17,14 +18,21 @@ export function resetAuthInterceptorState(): void {
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
+  const config = inject(APP_CONFIG);
   const token = authService.token();
 
+  const isApiRequest = req.url.startsWith(config.apiUrl) || req.url.startsWith('/api');
+  const isAuthEndpoint = req.url.includes('/auth/');
+
   let authReq = req;
-  if (token && !req.headers.has('Authorization')) {
+  const setHeaders = isApiRequest && token && !req.headers.has('Authorization')
+    ? { Authorization: `Bearer ${token}` }
+    : undefined;
+
+  if (setHeaders || isAuthEndpoint) {
     authReq = req.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`
-      }
+      ...(setHeaders ? { setHeaders } : {}),
+      ...(isAuthEndpoint ? { withCredentials: true } : {})
     });
   }
 
@@ -35,21 +43,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      // Do not attempt token refresh on auth endpoints (/auth/login, /auth/refresh, /auth/logout)
-      // or on requests that have already been retried once.
-      const isAuthEndpoint = req.url.includes('/auth/');
       const isAlreadyRetried = req.context.get(IS_AUTH_RETRY);
 
-      if (isAuthEndpoint || isAlreadyRetried) {
-        if (!isAuthEndpoint) {
+      if (!isApiRequest || isAuthEndpoint || isAlreadyRetried) {
+        if (isApiRequest && !isAuthEndpoint) {
           authService.logout();
         }
-        return throwError(() => error);
-      }
-
-      const refreshToken = authService.refreshToken();
-      if (!refreshToken) {
-        authService.logout();
         return throwError(() => error);
       }
 
@@ -60,7 +59,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         return authService.refreshAccessToken().pipe(
           switchMap(res => {
             isRefreshing = false;
-            const newToken = res?.accessToken || res?.token || '';
+            const newToken = res?.accessToken || '';
             if (newToken) {
               refreshTokenSubject.next(newToken);
               const retryReq = req.clone({

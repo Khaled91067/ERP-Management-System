@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { permissionGuard } from '@core/guards/permission.guard';
+import { PERMISSIONS } from '@core/auth/permissions';
 
 export const ORDERS_ROUTES: Routes = [
   {
@@ -7,6 +9,7 @@ export const ORDERS_ROUTES: Routes = [
   },
   {
     path: 'new',
+    canActivate: [permissionGuard(PERMISSIONS.Orders.Write)],
     loadComponent: () => import('./order-form/order-form.component').then(m => m.OrderFormComponent)
   }
 ];

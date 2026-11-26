@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '@core/guards/auth.guard';
+import { permissionGuard } from '@core/guards/permission.guard';
+import { PERMISSIONS } from '@core/auth/permissions';
 
 export const routes: Routes = [
   {
@@ -25,51 +27,62 @@ export const routes: Routes = [
       // Sales
       {
         path: 'orders',
+        canActivate: [permissionGuard(PERMISSIONS.Orders.Read)],
         loadChildren: () => import('@features/orders/orders.routes').then(m => m.ORDERS_ROUTES)
       },
       {
         path: 'customers',
+        canActivate: [permissionGuard(PERMISSIONS.Customers.Read)],
         loadChildren: () => import('@features/customers/customers.routes').then(m => m.CUSTOMERS_ROUTES)
       },
       // Inventory
       {
         path: 'products',
+        canActivate: [permissionGuard(PERMISSIONS.Products.Read)],
         loadChildren: () => import('@features/products/products.routes').then(m => m.PRODUCTS_ROUTES)
       },
       {
         path: 'categories',
+        canActivate: [permissionGuard(PERMISSIONS.Categories.Read)],
         loadChildren: () => import('@features/categories/categories.routes').then(m => m.CATEGORIES_ROUTES)
       },
       // Purchasing
       {
         path: 'suppliers',
+        canActivate: [permissionGuard(PERMISSIONS.Suppliers.Read)],
         loadChildren: () => import('@features/suppliers/suppliers.routes').then(m => m.SUPPLIERS_ROUTES)
       },
       {
         path: 'purchase-orders',
+        canActivate: [permissionGuard(PERMISSIONS.PurchaseOrders.Read)],
         loadChildren: () => import('@features/purchase-orders/purchase-orders.routes').then(m => m.PURCHASE_ORDERS_ROUTES)
       },
       // Finance
       {
         path: 'invoices',
+        canActivate: [permissionGuard(PERMISSIONS.Invoices.Read)],
         loadChildren: () => import('@features/invoices/invoices.routes').then(m => m.INVOICES_ROUTES)
       },
       // HR
       {
         path: 'employees',
+        canActivate: [permissionGuard(PERMISSIONS.Employees.Read)],
         loadChildren: () => import('@features/employees/employees.routes').then(m => m.EMPLOYEES_ROUTES)
       },
       {
         path: 'departments',
+        canActivate: [permissionGuard(PERMISSIONS.Departments.Read)],
         loadChildren: () => import('@features/departments/departments.routes').then(m => m.DEPARTMENTS_ROUTES)
       },
       // Settings
       {
         path: 'users',
+        canActivate: [permissionGuard(PERMISSIONS.Users.Read)],
         loadChildren: () => import('@features/users/users.routes').then(m => m.USERS_ROUTES)
       },
       {
         path: 'roles',
+        canActivate: [permissionGuard(PERMISSIONS.Roles.Read)],
         loadChildren: () => import('@features/roles/roles.routes').then(m => m.ROLES_ROUTES)
       }
     ]

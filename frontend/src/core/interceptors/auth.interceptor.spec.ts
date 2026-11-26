@@ -5,6 +5,7 @@ import { Subject, throwError, of } from 'rxjs';
 import { authInterceptor, resetAuthInterceptorState } from './auth.interceptor';
 import { errorInterceptor } from './error.interceptor';
 import { AuthService } from '@core/auth/auth.service';
+import { APP_CONFIG } from '@core/config/app-config.token';
 import { NotificationService } from '@core/services/notification.service';
 
 describe('authInterceptor & errorInterceptor Integration', () => {
@@ -12,7 +13,6 @@ describe('authInterceptor & errorInterceptor Integration', () => {
   let httpMock: HttpTestingController;
   let authServiceMock: {
     token: ReturnType<typeof vi.fn>;
-    refreshToken: ReturnType<typeof vi.fn>;
     refreshAccessToken: ReturnType<typeof vi.fn>;
     logout: ReturnType<typeof vi.fn>;
   };
@@ -20,7 +20,6 @@ describe('authInterceptor & errorInterceptor Integration', () => {
     error: ReturnType<typeof vi.fn>;
     warning: ReturnType<typeof vi.fn>;
     success: ReturnType<typeof vi.fn>;
-    info: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -29,10 +28,9 @@ describe('authInterceptor & errorInterceptor Integration', () => {
 
     authServiceMock = {
       token: vi.fn(() => currentToken),
-      refreshToken: vi.fn(() => 'valid-refresh-token'),
       refreshAccessToken: vi.fn(() => {
         currentToken = 'fresh-jwt-token';
-        return of({ accessToken: 'fresh-jwt-token', refreshToken: 'new-refresh-token' });
+        return of({ accessToken: 'fresh-jwt-token' });
       }),
       logout: vi.fn()
     };
@@ -40,14 +38,14 @@ describe('authInterceptor & errorInterceptor Integration', () => {
     notificationMock = {
       error: vi.fn(),
       warning: vi.fn(),
-      success: vi.fn(),
-      info: vi.fn()
+      success: vi.fn()
     };
 
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),
         provideHttpClientTesting(),
+        { provide: APP_CONFIG, useValue: { apiUrl: '/api', defaultLanguage: 'en' } },
         { provide: AuthService, useValue: authServiceMock },
         { provide: NotificationService, useValue: notificationMock }
       ]
@@ -86,7 +84,7 @@ describe('authInterceptor & errorInterceptor Integration', () => {
   });
 
   it('queues concurrent 401 requests so only one refresh-token request is made and all requests retry', () => {
-    const refreshSubject = new Subject<{ accessToken: string; refreshToken: string }>();
+    const refreshSubject = new Subject<{ accessToken: string }>();
     let token = 'expired-jwt-token';
     authServiceMock.token.mockImplementation(() => token);
     authServiceMock.refreshAccessToken.mockImplementation(() => refreshSubject.asObservable());
@@ -107,7 +105,7 @@ describe('authInterceptor & errorInterceptor Integration', () => {
     expect(authServiceMock.refreshAccessToken).toHaveBeenCalledTimes(1);
 
     token = 'new-shared-token';
-    refreshSubject.next({ accessToken: 'new-shared-token', refreshToken: 'rt-2' });
+    refreshSubject.next({ accessToken: 'new-shared-token' });
     refreshSubject.complete();
 
     const retryA = httpMock.expectOne('/api/v1/orders');
@@ -153,5 +151,18 @@ describe('authInterceptor & errorInterceptor Integration', () => {
     expect(authServiceMock.logout).not.toHaveBeenCalled();
     expect(caughtError?.status).toBe(403);
     expect(notificationMock.error).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets withCredentials on auth requests and does not leak Bearer header to non-API URLs', () => {
+    http.post('/api/auth/logout', {}).subscribe();
+    const authReq = httpMock.expectOne('/api/auth/logout');
+    expect(authReq.request.withCredentials).toBe(true);
+    expect(authReq.request.headers.get('Authorization')).toBe('Bearer expired-jwt-token');
+    authReq.flush(null, { status: 204, statusText: 'No Content' });
+
+    http.get('https://external.example.com/data').subscribe();
+    const externalReq = httpMock.expectOne('https://external.example.com/data');
+    expect(externalReq.request.headers.has('Authorization')).toBe(false);
+    externalReq.flush({});
   });
 });

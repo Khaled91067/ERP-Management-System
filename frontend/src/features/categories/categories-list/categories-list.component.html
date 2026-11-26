@@ -2,7 +2,7 @@
   <app-page-header
     [title]="'categories.title' | translate"
     [breadcrumbs]="[{ label: 'Inventory' }, { label: 'Categories' }]"
-    [actionLabel]="'categories.newCategory' | translate"
+    [actionLabel]="authService.hasPermission(permissions.Categories.Write) ? ('categories.newCategory' | translate) : ''"
     actionIcon="add"
     (action)="router.navigate(['/admin/categories/new'])"
   />
@@ -30,14 +30,16 @@
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef class="actions-column">{{ 'common.actions' | translate }}</th>
         <td mat-cell *matCellDef="let category" class="actions-column">
-          <button mat-icon-button color="primary" [routerLink]="['/admin/categories', category.id, 'edit']"
-                  [matTooltip]="'common.edit' | translate" [attr.aria-label]="'common.edit' | translate">
-            <mat-icon>edit</mat-icon>
-          </button>
-          <button mat-icon-button color="warn" (click)="deleteCategory(category)"
-                  [matTooltip]="'common.delete' | translate" [attr.aria-label]="'common.delete' | translate">
-            <mat-icon>delete</mat-icon>
-          </button>
+          @if (authService.hasPermission(permissions.Categories.Write)) {
+            <button mat-icon-button color="primary" [routerLink]="['/admin/categories', category.id, 'edit']"
+                    [matTooltip]="'common.edit' | translate" [attr.aria-label]="'common.edit' | translate">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button color="warn" (click)="deleteCategory(category)"
+                    [matTooltip]="'common.delete' | translate" [attr.aria-label]="'common.delete' | translate">
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
         </td>
       </ng-container>
 

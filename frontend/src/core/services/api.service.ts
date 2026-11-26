@@ -59,9 +59,10 @@ export class ApiService {
   create<TBody, TResponse = TBody>(
     resource: string,
     body: TBody,
-    context?: HttpContext
+    context?: HttpContext,
+    withCredentials?: boolean
   ): Observable<TResponse> {
-    return this.http.post<TResponse>(this.url(resource), body, { context });
+    return this.http.post<TResponse>(this.url(resource), body, { context, withCredentials });
   }
 
   /** PUT /resource/:id */

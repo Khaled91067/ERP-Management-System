@@ -2,7 +2,7 @@
   <app-page-header
     [title]="'invoices.title' | translate"
     [breadcrumbs]="[{ label: 'Finance' }, { label: 'Invoices' }]"
-    [actionLabel]="'invoices.newInvoice' | translate"
+    [actionLabel]="authService.hasPermission(permissions.Invoices.Write) ? ('invoices.newInvoice' | translate) : ''"
     actionIcon="add"
     (action)="router.navigate(['/admin/invoices/new'])"
   />
@@ -13,15 +13,17 @@
       <input matInput [formControl]="searchControl" [placeholder]="'invoices.searchPlaceholder' | translate">
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
-      <mat-label>{{ 'invoices.customer' | translate }}</mat-label>
-      <mat-select [formControl]="customerControl">
-        <mat-option [value]="null">{{ 'common.allCustomers' | translate }}</mat-option>
-        @for (customer of customers(); track customer.id) {
-          <mat-option [value]="customer.id">{{ customer.name }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+    @if (authService.hasPermission(permissions.Customers.Read)) {
+      <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
+        <mat-label>{{ 'invoices.customer' | translate }}</mat-label>
+        <mat-select [formControl]="customerControl">
+          <mat-option [value]="null">{{ 'common.allCustomers' | translate }}</mat-option>
+          @for (customer of customers(); track customer.id) {
+            <mat-option [value]="customer.id">{{ customer.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
 
     <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
       <mat-label>{{ 'common.status' | translate }}</mat-label>
@@ -86,13 +88,13 @@
             <mat-icon>more_vert</mat-icon>
           </button>
           <mat-menu #menu="matMenu">
-            @if (invoice.status === 'Draft') {
+            @if (invoice.status === 'Draft' && authService.hasPermission(permissions.Invoices.Send)) {
               <button mat-menu-item (click)="sendInvoice(invoice)">
                 <mat-icon>send</mat-icon>
                 <span>{{ 'invoices.sendInvoice' | translate }}</span>
               </button>
             }
-            @if (invoice.status === 'Sent' || invoice.status === 'Overdue') {
+            @if ((invoice.status === 'Sent' || invoice.status === 'Overdue') && authService.hasPermission(permissions.Invoices.Pay)) {
               <button mat-menu-item (click)="payInvoice(invoice)">
                 <mat-icon>payments</mat-icon>
                 <span>{{ 'invoices.markAsPaid' | translate }}</span>
@@ -102,10 +104,12 @@
               <mat-icon>picture_as_pdf</mat-icon>
               <span>{{ 'invoices.downloadPdf' | translate }}</span>
             </button>
-            <button mat-menu-item (click)="deleteInvoice(invoice)" [disabled]="invoice.status === 'Paid'">
-              <mat-icon>delete</mat-icon>
-              <span>{{ 'invoices.deleteInvoice' | translate }}</span>
-            </button>
+            @if (authService.hasPermission(permissions.Invoices.Write)) {
+              <button mat-menu-item (click)="deleteInvoice(invoice)" [disabled]="invoice.status === 'Paid'">
+                <mat-icon>delete</mat-icon>
+                <span>{{ 'invoices.deleteInvoice' | translate }}</span>
+              </button>
+            }
           </mat-menu>
         </td>
       </ng-container>
