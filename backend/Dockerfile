@@ -8,6 +8,7 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
 # Copy project files for caching restore layer
+COPY ["Directory.Build.props", "."]
 COPY ["Directory.Packages.props", "."]
 COPY ["ERP.Api/ERP.Api.csproj", "ERP.Api/"]
 COPY ["ERP.Application/ERP.Application.csproj", "ERP.Application/"]

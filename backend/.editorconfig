@@ -1,6 +1,41 @@
 root = true
 
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{json,yml,yaml,csproj,props,xml,slnx}]
+indent_size = 2
+
 [*.cs]
+max_line_length = 140
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = true
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_using_directive_placement = outside_namespace:suggestion
 dotnet_diagnostic.IDE0005.severity = warning
+
+# C#-only solution & pragmatic analyzer tuning
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1711.severity = none
+dotnet_diagnostic.CA1848.severity = suggestion
+dotnet_diagnostic.CA1873.severity = suggestion
+dotnet_diagnostic.CA1305.severity = suggestion
+dotnet_diagnostic.CA1852.severity = suggestion
+dotnet_diagnostic.CA1051.severity = suggestion
+dotnet_diagnostic.CA1000.severity = suggestion
+
+[tests/**/*.cs]
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1869.severity = suggestion
+
+[**/GlobalUsings.cs]
+dotnet_diagnostic.IDE0005.severity = none
+
+[**/Migrations/*.cs]
+generated_code = true
+csharp_style_namespace_declarations = block_scoped:none
+dotnet_diagnostic.IDE0005.severity = none
