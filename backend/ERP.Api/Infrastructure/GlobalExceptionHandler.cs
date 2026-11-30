@@ -96,8 +96,9 @@ public sealed class GlobalExceptionHandler(
                 "The record was modified by another user. Please refresh and try again.",
                 null
             ),
-            Microsoft.EntityFrameworkCore.DbUpdateException dbEx when dbEx.InnerException?.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase) == true
-                || dbEx.InnerException?.Message.Contains("duplicate key", StringComparison.OrdinalIgnoreCase) == true => (
+            Microsoft.EntityFrameworkCore.DbUpdateException dbEx
+                when dbEx.InnerException?.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase) == true
+                     || dbEx.InnerException?.Message.Contains("duplicate key", StringComparison.OrdinalIgnoreCase) == true => (
                 StatusCodes.Status409Conflict,
                 "Conflict",
                 "A record with the same unique identifier already exists.",

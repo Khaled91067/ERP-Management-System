@@ -3,6 +3,7 @@ namespace ERP.Application.Features.PurchaseOrders.Handlers;
 using System.Linq;
 
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Concurrency;
 using ERP.Application.Features.PurchaseOrders.Dtos;
 using ERP.Application.Features.PurchaseOrders.Queries;
 
@@ -20,7 +21,7 @@ public sealed class GetPurchaseOrderByIdQueryHandler : IRequestHandler<GetPurcha
     public async Task<PurchaseOrderDto?> Handle(GetPurchaseOrderByIdQuery request, CancellationToken cancellationToken)
     {
         var purchaseOrder =
-            await _repository.GetByIdWithLinesAsync(request.Id, cancellationToken);
+            await _repository.GetByIdWithLinesNoTrackingAsync(request.Id, cancellationToken);
 
         if (purchaseOrder is null)
             return null;
@@ -41,6 +42,8 @@ public sealed class GetPurchaseOrderByIdQueryHandler : IRequestHandler<GetPurcha
                 l.UnitCost.Amount,
                 l.Quantity * l.UnitCost.Amount)).ToList(),
             purchaseOrder.ApprovedByUserId,
-            purchaseOrder.ReceivedByUserId);
+            purchaseOrder.ReceivedByUserId,
+            purchaseOrder.CreatedBy,
+            RowVersionHelper.Encode(purchaseOrder.RowVersion));
     }
 }

@@ -1,6 +1,7 @@
 namespace ERP.Application.Features.Identity.Validators;
 
 using ERP.Application.Features.Identity.Commands;
+
 using FluentValidation;
 
 public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>

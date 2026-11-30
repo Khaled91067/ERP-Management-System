@@ -1,6 +1,7 @@
 namespace ERP.Application.Features.Suppliers.Validators;
 
 using ERP.Application.Features.Suppliers.Commands;
+
 using FluentValidation;
 
 public sealed class CreateSupplierCommandValidator : AbstractValidator<CreateSupplierCommand>

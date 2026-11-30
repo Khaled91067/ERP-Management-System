@@ -1,30 +1,26 @@
 namespace ERP.Infrastructure.Repositories;
 
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-
-using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Abstractions.Authentication;
 using ERP.Application.Common.Models;
 using ERP.Application.Features.Identity.DTOs;
 using ERP.Domain.Shared.Exceptions;
-using ERP.Infrastructure.Identity;
-using ERP.Infrastructure.Persistence;
 
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 public sealed class RoleRepository : IRoleRepository
 {
     private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly AppDbContext _context;
+    private readonly IUserSecurityStampCache _securityStampCache;
 
     public RoleRepository(
         RoleManager<ApplicationRole> roleManager,
-        AppDbContext context)
+        AppDbContext context,
+        IUserSecurityStampCache securityStampCache)
     {
         _roleManager = roleManager;
         _context = context;
+        _securityStampCache = securityStampCache;
     }
 
     public Task<PagedResult<RoleDto>> GetPagedAsync(
@@ -91,10 +87,40 @@ public sealed class RoleRepository : IRoleRepository
         if (existing is not null && existing.Id != role.Id)
             throw new ConflictException("A role with this name already exists.");
 
+        var previousName = role.Name;
+        var previousPermissions = role.Permissions;
+
         role.Name = trimmedName;
         role.UpdatePermissions(permissions);
 
         (await _roleManager.UpdateAsync(role)).EnsureSucceeded();
+
+        var changed = !string.Equals(previousName, role.Name, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(previousPermissions, role.Permissions, StringComparison.Ordinal);
+
+        if (changed)
+        {
+            var userIds = await (
+                from ur in _context.UserRoles
+                join u in _context.Users on ur.UserId equals u.Id
+                where ur.RoleId == role.Id && u.IsActive && !u.IsDeleted
+                select u.Id)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            if (userIds.Count > 0)
+            {
+                var newStamp = Guid.NewGuid().ToString();
+                await _context.Users
+                    .Where(u => userIds.Contains(u.Id))
+                    .ExecuteUpdateAsync(
+                        setters => setters.SetProperty(u => u.SecurityStamp, newStamp),
+                        cancellationToken);
+
+                _securityStampCache.InvalidateUsers(userIds);
+            }
+        }
+
         return true;
     }
 

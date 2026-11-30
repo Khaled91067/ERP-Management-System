@@ -1,17 +1,18 @@
 
 namespace ERP.Application.Features.HR.Handlers;
 
-using ERP.Application.Common.Caching;
-using Microsoft.Extensions.Options;
-using ERP.Application.Abstractions.Caching;
 using System.Threading;
 using System.Threading.Tasks;
 
+using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.HR.Dtos;
 using ERP.Application.Features.HR.Queries;
 
 using MediatR;
+
+using Microsoft.Extensions.Options;
 
 public sealed class GetEmployeeByIdQueryHandler : IRequestHandler<GetEmployeeByIdQuery, EmployeeDto?>
 {
@@ -38,7 +39,7 @@ public sealed class GetEmployeeByIdQueryHandler : IRequestHandler<GetEmployeeByI
             cacheKey,
             async (ct) =>
             {
-                var employee = await _employeeRepository.GetByIdWithDepartmentAsync(request.Id, ct);
+                var employee = await _employeeRepository.GetByIdWithDepartmentNoTrackingAsync(request.Id, ct);
                 if (employee is null)
                     return null;
 

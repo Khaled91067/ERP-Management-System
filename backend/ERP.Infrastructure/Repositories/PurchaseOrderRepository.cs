@@ -25,4 +25,16 @@ public sealed class PurchaseOrderRepository : GenericRepository<PurchaseOrder>, 
                 .ThenInclude(l => l.Product)
             .FirstOrDefaultAsync(po => po.Id == id, cancellationToken);
     }
+
+    public async Task<PurchaseOrder?> GetByIdWithLinesNoTrackingAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.PurchaseOrders
+            .AsNoTracking()
+            .Include(po => po.Supplier)
+            .Include(po => po.PurchaseOrderLines)
+                .ThenInclude(l => l.Product)
+            .FirstOrDefaultAsync(po => po.Id == id, cancellationToken);
+    }
 }

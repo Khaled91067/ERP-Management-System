@@ -1,36 +1,37 @@
 namespace ERP.Infrastructure.Repositories;
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
+using System.Text.Json;
 
-using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Abstractions.Authentication;
+using ERP.Application.Abstractions.Common;
 using ERP.Application.Common.Models;
 using ERP.Application.Features.Identity.DTOs;
+using ERP.Domain.AuditLogs;
 using ERP.Domain.Shared.Exceptions;
 using ERP.Domain.Shared.ValueObjects;
-using ERP.Infrastructure.Identity;
-using ERP.Infrastructure.Persistence;
 
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 public sealed class UserRepository : IUserRepository
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly AppDbContext _context;
+    private readonly IUserSecurityStampCache _securityStampCache;
+    private readonly ICurrentUserService _currentUserService;
 
     public UserRepository(
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
-        AppDbContext context)
+        AppDbContext context,
+        IUserSecurityStampCache securityStampCache,
+        ICurrentUserService currentUserService)
     {
         _userManager = userManager;
         _roleManager = roleManager;
         _context = context;
+        _securityStampCache = securityStampCache;
+        _currentUserService = currentUserService;
     }
 
     public Task<PagedResult<UserDto>> GetPagedAsync(
@@ -108,12 +109,21 @@ public sealed class UserRepository : IUserRepository
         if (existing is not null && existing.Id != user.Id)
             throw new ConflictException("Email is already registered.");
 
+        var emailChanged = !string.Equals(user.Email, emailVo.Value, StringComparison.OrdinalIgnoreCase);
+
         user.FirstName = firstName.Trim();
         user.LastName = lastName.Trim();
         user.Email = emailVo.Value;
         user.UserName = emailVo.Value;
 
         (await _userManager.UpdateAsync(user)).EnsureSucceeded();
+
+        if (emailChanged)
+        {
+            (await _userManager.UpdateSecurityStampAsync(user)).EnsureSucceeded();
+            _securityStampCache.InvalidateUser(user.Id);
+        }
+
         return true;
     }
 
@@ -138,7 +148,35 @@ public sealed class UserRepository : IUserRepository
         (await _userManager.AddToRoleAsync(user, role.Name!)).EnsureSucceeded();
         (await _userManager.UpdateSecurityStampAsync(user)).EnsureSucceeded();
 
+        var changesJson = JsonSerializer.Serialize(
+            new Dictionary<string, AuditFieldDiff>
+            {
+                ["Role"] = new()
+                {
+                    Old = currentRoles.Count > 0 ? string.Join(", ", currentRoles) : null,
+                    New = role.Name
+                }
+            },
+            AuditTrailBuilder.JsonOptions);
+
+        var actorId = string.IsNullOrWhiteSpace(_currentUserService.UserId) ? null : _currentUserService.UserId.Trim();
+        var actorName = !string.IsNullOrWhiteSpace(_currentUserService.UserName)
+            ? _currentUserService.UserName.Trim()
+            : actorId ?? "System";
+
+        _context.AuditLogs.Add(AuditLog.Create(
+            actorId,
+            actorName,
+            AuditActions.Updated,
+            "User",
+            user.Id.ToString(),
+            changesJson,
+            DateTime.UtcNow));
+
+        await _context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        _securityStampCache.InvalidateUser(user.Id);
         return true;
     }
 
@@ -152,6 +190,7 @@ public sealed class UserRepository : IUserRepository
         user.SecurityStamp = Guid.NewGuid().ToString();
 
         (await _userManager.DeleteAsync(user)).EnsureSucceeded();
+        _securityStampCache.InvalidateUser(user.Id);
         return true;
     }
 

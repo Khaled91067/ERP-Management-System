@@ -1,6 +1,7 @@
 namespace ERP.Infrastructure;
 
-using System;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Text;
 
 using ERP.Application.Abstractions;
@@ -10,6 +11,7 @@ using ERP.Application.Abstractions.Common;
 using ERP.Application.Abstractions.Communications;
 using ERP.Application.Abstractions.Documents;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Abstractions.Webhooks;
 using ERP.Infrastructure.Authentication;
 using ERP.Infrastructure.Authentication.Permissions;
 using ERP.Infrastructure.Caching;
@@ -18,6 +20,7 @@ using ERP.Infrastructure.Persistence;
 using ERP.Infrastructure.Persistence.Seeding;
 using ERP.Infrastructure.Repositories;
 using ERP.Infrastructure.Services;
+using ERP.Infrastructure.Webhooks;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -41,6 +44,24 @@ public static class DependencyInjection
             .AddSeeding();
 
         services.AddSingleton<IInvoicePdfGenerator, QuestPdfInvoiceGenerator>();
+        services.AddHostedService<DailyMaintenanceBackgroundService>();
+
+        services.AddDataProtection();
+        services.AddHttpClient(WebhookDeliveryBackgroundService.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
+        })
+        .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+        });
+
+        services.AddScoped<IWebhookRepository, WebhookRepository>();
+        services.AddSingleton<IWebhookSecretProtector, DataProtectionWebhookSecretProtector>();
+        services.AddSingleton<IWebhookUrlValidator, WebhookUrlValidator>();
+        services.AddSingleton<IWebhookSigner, HmacWebhookSigner>();
+        services.AddScoped<IWebhookEventPublisher, WebhookEventPublisher>();
+        services.AddHostedService<WebhookDeliveryBackgroundService>();
 
         return services;
     }
@@ -65,6 +86,10 @@ public static class DependencyInjection
         services.AddScoped<IDepartmentRepository, DepartmentRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ISupplierRepository, SupplierRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<INotificationDispatcher, NotificationDispatcher>();
+        services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<IReportsRepository, ReportsRepository>();
 
         return services;
     }
@@ -113,6 +138,8 @@ public static class DependencyInjection
         .AddDefaultTokenProviders();
 
         services.AddHttpContextAccessor();
+        services.AddMemoryCache();
+        services.AddSingleton<IUserSecurityStampCache, UserSecurityStampCache>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddSingleton<IEmailSender, LoggingEmailSender>();
 
@@ -140,6 +167,36 @@ public static class DependencyInjection
                     ValidIssuer = jwtSettings.Issuer,
                     ValidAudience = jwtSettings.Audience,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Secret))
+                };
+
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var principal = context.Principal;
+                        var subClaim = principal?.FindFirstValue(ClaimTypes.NameIdentifier)
+                            ?? principal?.FindFirstValue(JwtRegisteredClaimNames.Sub);
+                        var stampClaim = principal?.FindFirstValue("security_stamp");
+
+                        if (!int.TryParse(subClaim, out var userId) || string.IsNullOrWhiteSpace(stampClaim))
+                        {
+                            context.Fail("Invalid authentication token claims.");
+                            return;
+                        }
+
+                        var stampCache = context.HttpContext.RequestServices
+                            .GetRequiredService<IUserSecurityStampCache>();
+
+                        var isValid = await stampCache.IsValidAsync(
+                            userId,
+                            stampClaim,
+                            context.HttpContext.RequestAborted);
+
+                        if (!isValid)
+                        {
+                            context.Fail("Authentication token has been revoked or user is inactive.");
+                        }
+                    }
                 };
             });
 

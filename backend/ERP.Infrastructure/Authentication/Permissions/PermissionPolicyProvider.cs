@@ -1,6 +1,7 @@
 namespace ERP.Infrastructure.Authentication.Permissions;
 
 using System.Threading.Tasks;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 

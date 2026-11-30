@@ -17,7 +17,7 @@ public class PagedResult<T>
 
     public PagedResult(IReadOnlyList<T> items, int totalCount, int page, int pageSize)
     {
-        Items = items ?? new List<T>();
+        Items = items ?? [];
         TotalCount = totalCount;
         Page = page <= 0 ? 1 : page;
         PageSize = pageSize <= 0 ? 20 : pageSize;

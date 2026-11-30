@@ -1,9 +1,11 @@
 namespace ERP.Infrastructure.Services;
 
 using System;
+using System.Globalization;
 
 using ERP.Application.Abstractions.Documents;
 using ERP.Domain.Sales.Invoices;
+using ERP.Domain.Shared.Constants;
 
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -16,6 +18,9 @@ public sealed class QuestPdfInvoiceGenerator : IInvoicePdfGenerator
         QuestPDF.Settings.License = LicenseType.Community;
     }
 
+    private static string FormatMoney(decimal amount) =>
+        string.Format(CultureInfo.InvariantCulture, "{0:N2} {1}", amount, CurrencyConstants.DefaultCurrency);
+
     public byte[] Generate(Invoice invoice)
     {
         var document = Document.Create(container =>
@@ -25,7 +30,7 @@ public sealed class QuestPdfInvoiceGenerator : IInvoicePdfGenerator
                 page.Size(PageSizes.A4);
                 page.Margin(1, Unit.Centimetre);
                 page.PageColor(Colors.White);
-                page.DefaultTextStyle(x => x.FontSize(11).FontFamily("Arial"));
+                page.DefaultTextStyle(x => x.FontSize(11));
 
                 page.Header().Column(col =>
                 {
@@ -90,18 +95,18 @@ public sealed class QuestPdfInvoiceGenerator : IInvoicePdfGenerator
                         foreach (var line in invoice.InvoiceLines)
                         {
                             table.Cell().Text(line.Description);
-                            table.Cell().AlignRight().Text($"{line.UnitPrice.Amount:C}");
+                            table.Cell().AlignRight().Text(FormatMoney(line.UnitPrice.Amount));
                             table.Cell().AlignRight().Text($"{line.Quantity}");
                             table.Cell().AlignRight().Text($"{line.TaxRate}%");
 
                             var lineTotal = (line.Quantity * line.UnitPrice.Amount) * (1 + line.TaxRate / 100);
-                            table.Cell().AlignRight().Text($"{lineTotal:C}");
+                            table.Cell().AlignRight().Text(FormatMoney(lineTotal));
                         }
                     });
 
                     col.Item().PaddingTop(20).AlignRight().Column(c =>
                     {
-                        c.Item().Text($"Total Amount: {invoice.TotalAmount.Amount:C}").FontSize(14).SemiBold();
+                        c.Item().Text($"Total Amount: {FormatMoney(invoice.TotalAmount.Amount)}").FontSize(14).SemiBold();
                     });
                 });
 

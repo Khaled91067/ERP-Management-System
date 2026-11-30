@@ -2,11 +2,14 @@ namespace ERP.Application.Features.Catalog.Handlers;
 
 using System.Threading;
 using System.Threading.Tasks;
+
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Concurrency;
 using ERP.Application.Features.Catalog.Commands;
 using ERP.Domain.Shared.Exceptions;
+
 using MediatR;
 
 public sealed class UpdateProductCommandHandler(
@@ -28,6 +31,8 @@ public sealed class UpdateProductCommandHandler(
         if (existing is not null && existing.Id != product.Id)
             throw new ConflictException("A product with this SKU already exists.");
 
+        RowVersionHelper.ApplyIfPresent(productRepository, product, request.RowVersion);
+
         product.UpdateDetails(
             request.Name,
             request.Sku,
@@ -39,8 +44,9 @@ public sealed class UpdateProductCommandHandler(
         productRepository.Update(product);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await cacheService.RemoveAsync($"Catalog:Product:{product.Id}", cancellationToken);
-        await cacheService.RemoveByPrefixAsync("Catalog:Products", cancellationToken);
+        await cacheService.RemoveAsync(CacheKeys.Catalog.ProductById(product.Id), cancellationToken);
+        await cacheService.RemoveByPrefixAsync(CacheKeys.Catalog.ProductsPrefix(), cancellationToken);
+        await cacheService.RemoveByPrefixAsync(CacheKeys.Sales.OrdersPrefix(), cancellationToken);
 
         return true;
     }

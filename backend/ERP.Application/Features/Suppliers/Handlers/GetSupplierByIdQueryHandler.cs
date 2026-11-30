@@ -1,14 +1,15 @@
 
 namespace ERP.Application.Features.Suppliers.Handlers;
 
-using ERP.Application.Common.Caching;
-using Microsoft.Extensions.Options;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Suppliers.DTOs;
 using ERP.Application.Features.Suppliers.Queries;
 
 using MediatR;
+
+using Microsoft.Extensions.Options;
 
 public sealed class GetSupplierByIdQueryHandler : IRequestHandler<GetSupplierByIdQuery, SupplierDto?>
 {
@@ -35,7 +36,7 @@ public sealed class GetSupplierByIdQueryHandler : IRequestHandler<GetSupplierByI
             cacheKey,
             async (ct) =>
             {
-                var supplier = await _supplierRepository.GetByIdAsync(request.Id, ct);
+                var supplier = await _supplierRepository.GetByIdNoTrackingAsync(request.Id, ct);
 
                 if (supplier is null)
                     return null;

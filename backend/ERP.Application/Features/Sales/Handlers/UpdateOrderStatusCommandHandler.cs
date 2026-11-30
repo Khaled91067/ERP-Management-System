@@ -7,8 +7,8 @@ using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Common.Caching;
+using ERP.Application.Common.Concurrency;
 using ERP.Application.Features.Sales.Commands;
-using ERP.Domain.Catalog.Products;
 using ERP.Domain.Sales.Orders;
 using ERP.Domain.Shared.Exceptions;
 
@@ -17,13 +17,13 @@ using MediatR;
 public sealed class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrderStatusCommand, bool>
 {
     private readonly IOrderRepository _orderRepository;
-    private readonly IGenericRepository<Product> _productRepository;
+    private readonly IProductRepository _productRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICacheService _cacheService;
 
     public UpdateOrderStatusCommandHandler(
         IOrderRepository orderRepository,
-        IGenericRepository<Product> productRepository,
+        IProductRepository productRepository,
         IUnitOfWork unitOfWork,
         ICacheService cacheService)
     {
@@ -39,6 +39,8 @@ public sealed class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrde
         if (order is null)
             return false;
 
+        RowVersionHelper.ApplyIfPresent(_orderRepository, order, request.RowVersion);
+
         switch (request.Status)
         {
             case OrderStatus.Shipped:
@@ -49,10 +51,13 @@ public sealed class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrde
                 break;
             case OrderStatus.Cancelled:
                 order.Cancel();
+                var productIds = order.OrderLines.Select(l => l.ProductId).Distinct().ToList();
+                var products = await _productRepository.GetByIdsAsync(productIds, cancellationToken);
+                var productMap = products.ToDictionary(p => p.Id);
+
                 foreach (var line in order.OrderLines)
                 {
-                    var product = await _productRepository.GetByIdAsync(line.ProductId, cancellationToken);
-                    if (product is not null)
+                    if (productMap.TryGetValue(line.ProductId, out var product))
                     {
                         product.IncreaseStock(line.Quantity);
                         _productRepository.Update(product);

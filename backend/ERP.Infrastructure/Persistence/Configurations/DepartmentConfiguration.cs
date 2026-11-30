@@ -1,23 +1,22 @@
 
 
-namespace ERP.Infrastructure.Persistence.Configurations
+namespace ERP.Infrastructure.Persistence.Configurations;
+
+using ERP.Domain.HR.Departments;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+public class DepartmentConfiguration : IEntityTypeConfiguration<Department>
 {
-    using ERP.Domain.HR.Departments;
-
-    using Microsoft.EntityFrameworkCore;
-    using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
-    public class DepartmentConfiguration : IEntityTypeConfiguration<Department>
+    public void Configure(EntityTypeBuilder<Department> builder)
     {
-        public void Configure(EntityTypeBuilder<Department> builder)
-        {
-            builder.Property(d => d.Name)
-                .IsRequired()
-                .HasMaxLength(100);
+        builder.Property(d => d.Name)
+            .IsRequired()
+            .HasMaxLength(100);
 
-            builder.HasIndex(d => d.Name)
-                .IsUnique()
-                .HasFilter("[IsDeleted] = 0");
-        }
+        builder.HasIndex(d => d.Name)
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
     }
 }

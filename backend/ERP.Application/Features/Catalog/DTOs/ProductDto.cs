@@ -9,4 +9,5 @@ public sealed record ProductDto(
     decimal UnitPrice,
     decimal CostPrice,
     int StockQuantity,
-    int ReorderLevel);
+    int ReorderLevel,
+    string? RowVersion = null);

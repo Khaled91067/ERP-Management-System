@@ -49,6 +49,30 @@ public class RoleSeeder : ISeeder
                 continue;
             }
 
+            var isAdministrator = string.Equals(
+                existing.Name ?? dto.Name,
+                ERP.Domain.Identity.Roles.RoleConstants.Administrator,
+                StringComparison.OrdinalIgnoreCase);
+
+            if (isAdministrator)
+            {
+                var current = existing.GetPermissions();
+                var missing = Permissions.All.Except(current, StringComparer.OrdinalIgnoreCase).ToList();
+                if (missing.Count > 0)
+                {
+                    existing.SetPermissions(Permissions.All);
+                    var updateResult = await _roleManager.UpdateAsync(existing);
+                    if (!updateResult.Succeeded)
+                    {
+                        throw new InvalidOperationException(
+                            $"Failed to sync permissions for seeded role '{dto.Name}': "
+                            + string.Join("; ", updateResult.Errors.Select(e => e.Description)));
+                    }
+                }
+
+                continue;
+            }
+
             if (string.IsNullOrWhiteSpace(existing.Permissions) || existing.Permissions == "[]")
             {
                 var defaultPerms = Permissions.GetDefaultPermissions(existing.Name ?? dto.Name);
@@ -59,7 +83,8 @@ public class RoleSeeder : ISeeder
                     if (!updateResult.Succeeded)
                     {
                         throw new InvalidOperationException(
-                            $"Failed to update permissions for seeded role '{dto.Name}': {string.Join("; ", updateResult.Errors.Select(e => e.Description))}");
+                            $"Failed to update permissions for seeded role '{dto.Name}': "
+                            + string.Join("; ", updateResult.Errors.Select(e => e.Description)));
                     }
                 }
             }

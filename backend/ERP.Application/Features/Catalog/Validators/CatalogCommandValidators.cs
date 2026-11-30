@@ -1,6 +1,7 @@
 namespace ERP.Application.Features.Catalog.Validators;
 
 using ERP.Application.Features.Catalog.Commands;
+
 using FluentValidation;
 
 public sealed class CreateProductCommandValidator : AbstractValidator<CreateProductCommand>
@@ -89,7 +90,9 @@ public sealed class AdjustStockCommandValidator : AbstractValidator<AdjustStockC
 
         RuleFor(x => x.QuantityChange)
             .NotEqual(0)
-            .WithMessage("Quantity change cannot be zero.");
+            .WithMessage("Quantity change cannot be zero.")
+            .GreaterThan(int.MinValue)
+            .WithMessage("Quantity change is out of range.");
     }
 }
 

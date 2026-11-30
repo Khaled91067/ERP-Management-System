@@ -2,10 +2,11 @@
 namespace ERP.Application.Features.Finance.Handlers;
 
 
-using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions;
+using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Common.Caching;
+using ERP.Application.Common.Concurrency;
 using ERP.Application.Features.Finance.Commands;
 using ERP.Domain.Sales.Invoices;
 using ERP.Domain.Shared.Exceptions;
@@ -38,6 +39,7 @@ public sealed class UpdateInvoiceCommandHandler : IRequestHandler<UpdateInvoiceC
         if (invoice.Status != InvoiceStatus.Draft)
             throw new BusinessRuleValidationException("Only draft invoices can be updated.");
 
+        RowVersionHelper.ApplyIfPresent(_invoiceRepository, invoice, request.RowVersion);
         invoice.UpdateDueDate(request.DueDate);
 
         _invoiceRepository.Update(invoice);

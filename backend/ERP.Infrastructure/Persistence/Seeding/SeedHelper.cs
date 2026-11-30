@@ -18,9 +18,9 @@ public static class SeedHelper
     public static async Task<List<T>> ReadSeedDataAsync<T>(string fileName)
     {
         var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Persistence", "SeedData", fileName);
-        if (!File.Exists(path)) return new List<T>();
+        if (!File.Exists(path)) return [];
 
         var json = await File.ReadAllTextAsync(path);
-        return JsonSerializer.Deserialize<List<T>>(json, SerializerOptions) ?? new List<T>();
+        return JsonSerializer.Deserialize<List<T>>(json, SerializerOptions) ?? [];
     }
 }

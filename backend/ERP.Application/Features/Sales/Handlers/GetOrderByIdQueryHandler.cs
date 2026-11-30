@@ -1,18 +1,20 @@
 
 namespace ERP.Application.Features.Sales.Handlers;
 
-using ERP.Application.Common.Caching;
-using Microsoft.Extensions.Options;
-using ERP.Application.Abstractions.Caching;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
+using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
+using ERP.Application.Common.Concurrency;
 using ERP.Application.Features.Sales.Dtos;
 using ERP.Application.Features.Sales.Queries;
 
 using MediatR;
+
+using Microsoft.Extensions.Options;
 
 public sealed class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery, OrderDto?>
 {
@@ -39,7 +41,7 @@ public sealed class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery
             cacheKey,
             async (ct) =>
             {
-                var order = await _orderRepository.GetByIdWithLinesAsync(request.Id, ct);
+                var order = await _orderRepository.GetByIdWithLinesNoTrackingAsync(request.Id, ct);
 
                 if (order is null)
                     return null;
@@ -63,7 +65,8 @@ public sealed class GetOrderByIdQueryHandler : IRequestHandler<GetOrderByIdQuery
                     order.PaymentMethod.ToString(),
                     order.ShippingAddress,
                     order.TotalAmount.Amount,
-                    linesDto);
+                    linesDto,
+                    RowVersionHelper.Encode(order.RowVersion));
             },
             expiration,
             cancellationToken);

@@ -22,13 +22,16 @@ public sealed class IdentityAuthService : IIdentityAuthService
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _context;
+    private readonly IUserSecurityStampCache _securityStampCache;
 
     public IdentityAuthService(
         UserManager<ApplicationUser> userManager,
-        AppDbContext context)
+        AppDbContext context,
+        IUserSecurityStampCache securityStampCache)
     {
         _userManager = userManager;
         _context = context;
+        _securityStampCache = securityStampCache;
     }
 
     public async Task<int> AuthenticateAsync(
@@ -73,8 +76,11 @@ public sealed class IdentityAuthService : IIdentityAuthService
 
     public async Task<CurrentUserProfileDto?> GetCurrentUserProfileAsync(int userId, CancellationToken cancellationToken = default)
     {
-        var user = await _userManager.FindByIdAsync(userId.ToString());
-        if (user is null || !user.IsActive || user.IsDeleted || await _userManager.IsLockedOutAsync(user))
+        var user = await _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null || !user.IsActive || user.IsDeleted
+            || (user.LockoutEnabled && user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTimeOffset.UtcNow))
         {
             return null;
         }
@@ -127,6 +133,7 @@ public sealed class IdentityAuthService : IIdentityAuthService
 
         var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
         result.EnsureSucceeded("NewPassword");
+        _securityStampCache.InvalidateUser(userId);
     }
 
     public async Task UpdateSecurityStampAsync(int userId, CancellationToken cancellationToken = default)
@@ -138,6 +145,7 @@ public sealed class IdentityAuthService : IIdentityAuthService
         }
 
         (await _userManager.UpdateSecurityStampAsync(user)).EnsureSucceeded();
+        _securityStampCache.InvalidateUser(userId);
     }
 
     public async Task<(int UserId, string Email, string ResetToken)?> GeneratePasswordResetTokenAsync(
@@ -175,6 +183,7 @@ public sealed class IdentityAuthService : IIdentityAuthService
 
         var result = await _userManager.ResetPasswordAsync(user, token, newPassword);
         result.EnsureSucceeded("NewPassword");
+        _securityStampCache.InvalidateUser(user.Id);
         return user.Id;
     }
 }

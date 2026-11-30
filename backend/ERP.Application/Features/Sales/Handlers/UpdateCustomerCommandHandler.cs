@@ -1,12 +1,12 @@
 namespace ERP.Application.Features.Sales.Handlers;
 
-using ERP.Application.Common.Caching;
-using ERP.Application.Abstractions.Caching;
 using System.Threading;
 using System.Threading.Tasks;
 
 using ERP.Application.Abstractions;
+using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Sales.Commands;
 
 using MediatR;
@@ -48,6 +48,8 @@ public sealed class UpdateCustomerCommandHandler : IRequestHandler<UpdateCustome
 
         await _cacheService.RemoveAsync(CacheKeys.Sales.CustomerById(customer.Id), cancellationToken);
         await _cacheService.RemoveByPrefixAsync(CacheKeys.Sales.CustomersPrefix(), cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Sales.OrdersPrefix(), cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Finance.InvoicesPrefix(), cancellationToken);
 
         return true;
     }

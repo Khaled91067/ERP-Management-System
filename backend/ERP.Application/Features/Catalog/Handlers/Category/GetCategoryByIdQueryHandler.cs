@@ -6,9 +6,10 @@ using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Common.Caching;
 using ERP.Application.Features.Catalog.DTOs;
 using ERP.Application.Features.Catalog.Queries;
-using Microsoft.Extensions.Options;
 
 using MediatR;
+
+using Microsoft.Extensions.Options;
 
 public sealed class GetCategoryByIdQueryHandler(
     ICategoryRepository categoryRepository,
@@ -25,7 +26,7 @@ public sealed class GetCategoryByIdQueryHandler(
             cacheKey,
             async (ct) =>
             {
-                var category = await categoryRepository.GetByIdAsync(request.Id, ct);
+                var category = await categoryRepository.GetByIdNoTrackingAsync(request.Id, ct);
                 return category is null ? null : new CategoryDto(category.Id, category.Name);
             },
             expiration,

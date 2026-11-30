@@ -2,12 +2,14 @@ namespace ERP.Application.Features.Catalog.Handlers;
 
 using System.Threading;
 using System.Threading.Tasks;
+
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Features.Catalog.Commands;
 using ERP.Domain.Catalog.Products;
 using ERP.Domain.Shared.Exceptions;
+
 using MediatR;
 
 public sealed class CreateProductCommandHandler(
@@ -35,7 +37,7 @@ public sealed class CreateProductCommandHandler(
         productRepository.Add(product);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await cacheService.RemoveByPrefixAsync("Catalog:Products", cancellationToken);
+        await cacheService.RemoveByPrefixAsync(CacheKeys.Catalog.ProductsPrefix(), cancellationToken);
 
         return product.Id;
     }

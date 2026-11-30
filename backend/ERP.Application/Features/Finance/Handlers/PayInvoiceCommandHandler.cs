@@ -1,28 +1,26 @@
 namespace ERP.Application.Features.Finance.Handlers;
 
-using ERP.Application.Abstractions;
-using ERP.Application.Abstractions.Caching;
-using ERP.Application.Abstractions.Repositories;
-using ERP.Application.Common.Caching;
+using ERP.Application.Abstractions.Webhooks;
 using ERP.Application.Features.Finance.Commands;
-using ERP.Domain.Sales.Invoices;
-
-using MediatR;
+using ERP.Domain.Webhooks;
 
 public sealed class PayInvoiceCommandHandler : IRequestHandler<PayInvoiceCommand, bool>
 {
     private readonly IInvoiceRepository _invoiceRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICacheService _cacheService;
+    private readonly IWebhookEventPublisher? _webhookEventPublisher;
 
     public PayInvoiceCommandHandler(
         IInvoiceRepository invoiceRepository,
         IUnitOfWork unitOfWork,
-        ICacheService cacheService)
+        ICacheService cacheService,
+        IWebhookEventPublisher? webhookEventPublisher = null)
     {
         _invoiceRepository = invoiceRepository;
         _unitOfWork = unitOfWork;
         _cacheService = cacheService;
+        _webhookEventPublisher = webhookEventPublisher;
     }
 
     public async Task<bool> Handle(PayInvoiceCommand request, CancellationToken cancellationToken)
@@ -34,6 +32,22 @@ public sealed class PayInvoiceCommandHandler : IRequestHandler<PayInvoiceCommand
         invoice.Pay();
 
         _invoiceRepository.Update(invoice);
+
+        if (_webhookEventPublisher is not null)
+        {
+            await _webhookEventPublisher.EnqueueAsync(
+                WebhookEventTypes.InvoicePaid,
+                new
+                {
+                    invoiceId = invoice.Id,
+                    orderId = invoice.OrderId,
+                    customerId = invoice.CustomerId,
+                    totalAmount = invoice.TotalAmount.Amount,
+                    paidAt = invoice.PaidAt
+                },
+                cancellationToken);
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         await _cacheService.RemoveAsync(CacheKeys.Finance.InvoiceById(invoice.Id), cancellationToken);

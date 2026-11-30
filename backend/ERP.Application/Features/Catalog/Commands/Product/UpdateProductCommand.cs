@@ -1,7 +1,4 @@
-
 namespace ERP.Application.Features.Catalog.Commands;
-
-using MediatR;
 
 public sealed record UpdateProductCommand(
     int Id,
@@ -10,4 +7,5 @@ public sealed record UpdateProductCommand(
     int CategoryId,
     decimal UnitPrice,
     decimal CostPrice,
-    int ReorderLevel) : IRequest<bool>;
+    int ReorderLevel,
+    string? RowVersion = null) : IRequest<bool>;

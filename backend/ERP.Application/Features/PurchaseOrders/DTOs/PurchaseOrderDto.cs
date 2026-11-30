@@ -13,7 +13,9 @@ public sealed record PurchaseOrderDto(
     decimal TotalAmount,
     List<PurchaseOrderLineDto>? Lines = null,
     int? ApprovedByUserId = null,
-    int? ReceivedByUserId = null);
+    int? ReceivedByUserId = null,
+    string? CreatedBy = null,
+    string? RowVersion = null);
 
 public sealed record PurchaseOrderLineDto(
     int Id,

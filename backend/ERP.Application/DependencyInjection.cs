@@ -1,11 +1,12 @@
 
 namespace ERP.Application;
 
-using FluentValidation;
-
 using ERP.Application.Abstractions.Messaging;
 using ERP.Application.Behaviors;
 using ERP.Application.Messaging;
+
+using FluentValidation;
+
 using Microsoft.Extensions.DependencyInjection;
 
 public static class DependencyInjection

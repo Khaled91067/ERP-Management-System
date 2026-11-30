@@ -1,29 +1,23 @@
 namespace ERP.Application.Features.Finance.Handlers;
 
-using System.Threading;
-using System.Threading.Tasks;
-using global::ERP.Application.Abstractions;
-using global::ERP.Application.Abstractions.Repositories;
-using global::ERP.Application.Common.Caching;
-using global::ERP.Application.Features.Finance.Commands;
-using global::ERP.Domain.Sales.Invoices;
-using global::ERP.Domain.Shared.Exceptions;
-using MediatR;
+using ERP.Application.Features.Finance.Commands;
+using ERP.Domain.Sales.Invoices;
+using ERP.Domain.Sales.Orders;
 
 public sealed class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceCommand, int>
 {
     private readonly IInvoiceRepository _invoiceRepository;
     private readonly ICustomerRepository _customerRepository;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly global::ERP.Application.Abstractions.Caching.ICacheService _cacheService;
-    private readonly IOrderRepository? _orderRepository;
+    private readonly ICacheService _cacheService;
+    private readonly IOrderRepository _orderRepository;
 
     public CreateInvoiceCommandHandler(
         IInvoiceRepository invoiceRepository,
         ICustomerRepository customerRepository,
         IUnitOfWork unitOfWork,
-        global::ERP.Application.Abstractions.Caching.ICacheService cacheService,
-        IOrderRepository? orderRepository = null)
+        ICacheService cacheService,
+        IOrderRepository orderRepository)
     {
         _invoiceRepository = invoiceRepository;
         _customerRepository = customerRepository;
@@ -38,7 +32,7 @@ public sealed class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceC
         if (customer is null)
             throw new NotFoundException("Customer", request.CustomerId);
 
-        if (request.OrderId.HasValue && _orderRepository is not null)
+        if (request.OrderId.HasValue)
         {
             var order = await _orderRepository.GetByIdAsync(request.OrderId.Value, cancellationToken);
             if (order is null)
@@ -46,6 +40,12 @@ public sealed class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceC
 
             if (order.CustomerId != request.CustomerId)
                 throw new BusinessRuleValidationException("Order does not belong to the specified customer.");
+
+            if (order.Status == OrderStatus.Cancelled)
+                throw new BusinessRuleValidationException("Cannot create an invoice for a cancelled order.");
+
+            if (await _invoiceRepository.ExistsNonCancelledForOrderAsync(request.OrderId.Value, cancellationToken))
+                throw new ConflictException($"An active invoice already exists for order {request.OrderId.Value}.");
         }
 
         if (request.Lines is null || request.Lines.Count == 0)

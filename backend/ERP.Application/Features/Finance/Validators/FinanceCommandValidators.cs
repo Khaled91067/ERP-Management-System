@@ -1,7 +1,9 @@
 namespace ERP.Application.Features.Finance.Validators;
 
 using System;
+
 using ERP.Application.Features.Finance.Commands;
+
 using FluentValidation;
 
 public sealed class CreateInvoiceCommandValidator : AbstractValidator<CreateInvoiceCommand>

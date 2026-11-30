@@ -3,14 +3,16 @@ namespace ERP.Application.Features.Suppliers.Handlers;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Common.Caching;
 using ERP.Application.Common.Models;
 using ERP.Application.Features.Suppliers.DTOs;
 using ERP.Application.Features.Suppliers.Queries;
-using ERP.Domain.Purchasing.Suppliers;
+
 using MediatR;
+
 using Microsoft.Extensions.Options;
 
 public sealed class GetSuppliersQueryHandler : IRequestHandler<GetSuppliersQuery, PagedResult<SupplierDto>>
@@ -40,22 +42,7 @@ public sealed class GetSuppliersQueryHandler : IRequestHandler<GetSuppliersQuery
             cacheKey,
             async (ct) =>
             {
-                var options = new QueryOptions<Supplier>
-                {
-                    AsNoTracking = true,
-                    OrderBy = q => System.Linq.Queryable.OrderBy(q, s => s.CompanyName)
-                };
-
-                if (!string.IsNullOrWhiteSpace(request.Search))
-                {
-                    var term = request.Search.Trim();
-                    options.Filters.Add(s =>
-                        s.CompanyName.Contains(term) ||
-                        s.ContactName.Contains(term) ||
-                        s.Email.Value.Contains(term));
-                }
-
-                var pagedSuppliers = await _supplierRepository.GetPagedAsync(options, page, pageSize, ct);
+                var pagedSuppliers = await _supplierRepository.GetPagedBySearchAsync(request.Search, page, pageSize, ct);
 
                 return pagedSuppliers.Map(s => new SupplierDto(
                     s.Id,

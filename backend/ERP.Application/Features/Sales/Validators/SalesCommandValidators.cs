@@ -1,6 +1,7 @@
 namespace ERP.Application.Features.Sales.Validators;
 
 using ERP.Application.Features.Sales.Commands;
+
 using FluentValidation;
 
 public sealed class CreateCustomerCommandValidator : AbstractValidator<CreateCustomerCommand>

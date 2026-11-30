@@ -8,9 +8,10 @@ using ERP.Application.Common.Models;
 using ERP.Application.Features.Catalog.DTOs;
 using ERP.Application.Features.Catalog.Queries;
 using ERP.Domain.Catalog.Categories;
-using Microsoft.Extensions.Options;
 
 using MediatR;
+
+using Microsoft.Extensions.Options;
 
 public sealed class GetCategoriesQueryHandler(
     ICategoryRepository categoryRepository,

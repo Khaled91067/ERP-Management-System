@@ -25,7 +25,7 @@ public sealed class UnitOfWork : IUnitOfWork
         {
             var aggregates = _context.ChangeTracker
                 .Entries<AggregateRoot>()
-                .Where(entry => entry.Entity.DomainEvents.Any())
+                .Where(entry => entry.Entity.DomainEvents.Count > 0)
                 .Select(entry => entry.Entity)
                 .ToList();
 

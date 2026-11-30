@@ -14,7 +14,8 @@ public sealed record InvoiceDto(
     string Status,
     decimal TotalAmount,
     DateTime? PaidAt,
-    List<InvoiceLineDto> Lines);
+    List<InvoiceLineDto> Lines,
+    string? RowVersion = null);
 
 public sealed record InvoiceLineDto(
     int Id,

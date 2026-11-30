@@ -1,12 +1,12 @@
 namespace ERP.Application.Features.Suppliers.Handlers;
 
-using ERP.Application.Common.Caching;
-using ERP.Application.Abstractions.Caching;
 using System.Threading;
 using System.Threading.Tasks;
 
 using ERP.Application.Abstractions;
+using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Suppliers.Commands;
 
 using MediatR;
@@ -47,6 +47,7 @@ public sealed class UpdateSupplierCommandHandler : IRequestHandler<UpdateSupplie
 
         await _cacheService.RemoveAsync(CacheKeys.Purchasing.SupplierById(supplier.Id), cancellationToken);
         await _cacheService.RemoveByPrefixAsync(CacheKeys.Purchasing.SuppliersPrefix(), cancellationToken);
+        await _cacheService.RemoveByPrefixAsync(CacheKeys.Purchasing.PurchaseOrdersPrefix(), cancellationToken);
 
         return true;
     }

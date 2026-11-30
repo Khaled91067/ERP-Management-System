@@ -27,11 +27,13 @@ public sealed class AuthController : ControllerBase
 
     private readonly ISender _sender;
     private readonly IConfiguration _configuration;
+    private readonly IHostEnvironment _environment;
 
-    public AuthController(ISender sender, IConfiguration configuration)
+    public AuthController(ISender sender, IConfiguration configuration, IHostEnvironment environment)
     {
         _sender = sender;
         _configuration = configuration;
+        _environment = environment;
     }
 
     [AllowAnonymous]
@@ -155,7 +157,7 @@ public sealed class AuthController : ControllerBase
         SameSite = SameSiteMode.Lax,
         Path = "/api/auth",
         IsEssential = true,
-        Secure = _configuration.GetValue<bool>("Auth:RequireSecureCookies") || Request.IsHttps,
+        Secure = _configuration.GetValue("Auth:RequireSecureCookies", !_environment.IsDevelopment()) || Request.IsHttps,
         Expires = expires
     };
 }

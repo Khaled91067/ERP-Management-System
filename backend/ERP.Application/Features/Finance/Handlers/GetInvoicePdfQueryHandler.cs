@@ -25,7 +25,7 @@ public sealed class GetInvoicePdfQueryHandler : IRequestHandler<GetInvoicePdfQue
 
     public async Task<byte[]> Handle(GetInvoicePdfQuery request, CancellationToken cancellationToken)
     {
-        var invoice = await _invoiceRepository.GetByIdWithLinesAsync(request.Id, cancellationToken);
+        var invoice = await _invoiceRepository.GetByIdWithLinesNoTrackingAsync(request.Id, cancellationToken);
 
         if (invoice is null)
             throw new NotFoundException("Invoice", request.Id);

@@ -2,7 +2,9 @@ namespace ERP.Infrastructure.Authentication.Permissions;
 
 using System.Security.Claims;
 using System.Threading.Tasks;
+
 using ERP.Domain.Identity.Roles;
+
 using Microsoft.AspNetCore.Authorization;
 
 public sealed class PermissionAuthorizationHandler : AuthorizationHandler<PermissionRequirement>

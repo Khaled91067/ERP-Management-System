@@ -8,11 +8,13 @@ using System.Threading.Tasks;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Common.Caching;
+using ERP.Application.Common.Concurrency;
 using ERP.Application.Features.Finance.Dtos;
 using ERP.Application.Features.Finance.Queries;
-using Microsoft.Extensions.Options;
 
 using MediatR;
+
+using Microsoft.Extensions.Options;
 
 public sealed class GetInvoiceByIdQueryHandler : IRequestHandler<GetInvoiceByIdQuery, InvoiceDto?>
 {
@@ -39,7 +41,7 @@ public sealed class GetInvoiceByIdQueryHandler : IRequestHandler<GetInvoiceByIdQ
             cacheKey,
             async (ct) =>
             {
-                var invoice = await _invoiceRepository.GetByIdWithLinesAsync(request.Id, ct);
+                var invoice = await _invoiceRepository.GetByIdWithLinesNoTrackingAsync(request.Id, ct);
                 if (invoice is null)
                     return null;
 
@@ -62,7 +64,8 @@ public sealed class GetInvoiceByIdQueryHandler : IRequestHandler<GetInvoiceByIdQ
                     invoice.Status.ToString(),
                     invoice.TotalAmount.Amount,
                     invoice.PaidAt,
-                    linesDto);
+                    linesDto,
+                    RowVersionHelper.Encode(invoice.RowVersion));
             },
             expiration,
             cancellationToken);

@@ -3,9 +3,9 @@ namespace ERP.Application.Behaviors;
 
 using FluentValidation;
 
-using Microsoft.Extensions.Logging;
-
 using MediatR;
+
+using Microsoft.Extensions.Logging;
 
 public class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
@@ -23,21 +23,28 @@ public class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TReques
     {
         if (!_validators.Any())
         {
-            return await next();
+            return await next(cancellationToken);
         }
 
         var context = new ValidationContext<TRequest>(request);
-        var validationResults = await Task.WhenAll(_validators.Select(v => v.ValidateAsync(context, cancellationToken)));
-        var failures = validationResults.SelectMany(r => r.Errors).Where(f => f != null).ToList();
+        var validationResults = await Task.WhenAll(
+            _validators.Select(v => v.ValidateAsync(context, cancellationToken)));
+        var failures = validationResults
+            .SelectMany(r => r.Errors)
+            .Where(f => f is not null)
+            .ToList();
 
         if (failures.Count != 0)
         {
             var requestName = typeof(TRequest).Name;
-            _logger.LogWarning("Validation failures for {RequestName}: {@ValidationErrors}", requestName, failures.Select(f => new { f.PropertyName, f.ErrorMessage }));
+            _logger.LogWarning(
+                "Validation failures for {RequestName}: {@ValidationErrors}",
+                requestName,
+                failures.Select(f => new { f.PropertyName, f.ErrorMessage }));
             throw new ValidationException(failures);
         }
 
-        return await next();
+        return await next(cancellationToken);
     }
 }
 

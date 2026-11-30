@@ -1,6 +1,7 @@
 namespace ERP.Application.Features.HR.Validators;
 
 using ERP.Application.Features.HR.Commands;
+
 using FluentValidation;
 
 public sealed class CreateDepartmentCommandValidator : AbstractValidator<CreateDepartmentCommand>

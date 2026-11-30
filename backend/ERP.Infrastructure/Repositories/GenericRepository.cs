@@ -1,65 +1,71 @@
-namespace ERP.Infrastructure.Repositories
+namespace ERP.Infrastructure.Repositories;
+
+using ERP.Application.Common.Models;
+
+public class GenericRepository<T> : IGenericRepository<T> where T : class
 {
-    using System;
-    using System.Collections.Generic;
-    using System.Linq;
-    using System.Threading;
-    using System.Threading.Tasks;
+    protected readonly AppDbContext _context;
+    private readonly DbSet<T> _dbSet;
 
-    using ERP.Application.Abstractions.Repositories;
-    using ERP.Infrastructure.Persistence;
-
-    using Microsoft.EntityFrameworkCore;
-
-    public class GenericRepository<T> : IGenericRepository<T> where T : class
+    public GenericRepository(AppDbContext context)
     {
-        protected readonly AppDbContext _context;
-        private readonly DbSet<T> _dbSet;
+        _context = context;
+        _dbSet = context.Set<T>();
+    }
 
-        public GenericRepository(AppDbContext context)
+    public void Add(T entity)
+    {
+        _dbSet.Add(entity);
+    }
+
+    public void Delete(T entity)
+    {
+        _dbSet.Remove(entity);
+    }
+
+    public async Task<PagedResult<T>> GetPagedAsync(
+        QueryOptions<T>? options = null,
+        int page = 1,
+        int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        IQueryable<T> query = _dbSet;
+
+        if (options is not null)
         {
-            _context = context;
-            _dbSet = context.Set<T>();
-        }
-
-        public void Add(T entity)
-        {
-            _dbSet.Add(entity);
-        }
-
-        public void Delete(T entity)
-        {
-            _dbSet.Remove(entity);
-        }
-
-        public async Task<ERP.Application.Common.Models.PagedResult<T>> GetPagedAsync(QueryOptions<T>? options = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
-        {
-            IQueryable<T> query = _dbSet;
-
-            if (options != null)
+            if (options.AsNoTracking)
             {
-                if (options.AsNoTracking)
-                {
-                    query = query.AsNoTracking();
-                }
-
-                foreach (var include in options.Includes)
-                {
-                    query = query.Include(include);
-                }
+                query = query.AsNoTracking();
             }
 
-            return await query.ToPagedResultAsync(options, page, pageSize, cancellationToken);
+            foreach (var include in options.Includes)
+            {
+                query = query.Include(include);
+            }
         }
 
-        public async Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-        {
-            return await _dbSet.FindAsync(new object[] { id }, cancellationToken);
-        }
+        return await query.ToPagedResultAsync(options, page, pageSize, cancellationToken);
+    }
 
-        public void Update(T entity)
-        {
-            _dbSet.Update(entity);
-        }
+    public async Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return await _dbSet.FindAsync([id], cancellationToken);
+    }
+
+    public async Task<T?> GetByIdNoTrackingAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => EF.Property<int>(e, "Id") == id, cancellationToken);
+    }
+
+    public void Update(T entity)
+    {
+        _dbSet.Update(entity);
+    }
+
+    public void SetOriginalRowVersion(T entity, byte[] rowVersion)
+    {
+        _context.Entry(entity).Property("RowVersion").OriginalValue = rowVersion;
     }
 }

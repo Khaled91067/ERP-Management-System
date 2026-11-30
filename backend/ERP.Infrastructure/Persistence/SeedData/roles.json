@@ -1,7 +1,7 @@
 [
   {
     "Name": "Administrator",
-    "Permissions": "[\"Customers.Read\",\"Customers.Write\",\"Orders.Read\",\"Orders.Write\",\"Products.Read\",\"Products.Write\",\"Products.AdjustStock\",\"Categories.Read\",\"Categories.Write\",\"Suppliers.Read\",\"Suppliers.Write\",\"PurchaseOrders.Read\",\"PurchaseOrders.Write\",\"PurchaseOrders.Approve\",\"PurchaseOrders.Receive\",\"Invoices.Read\",\"Invoices.Write\",\"Invoices.Send\",\"Invoices.Pay\",\"Employees.Read\",\"Employees.Write\",\"Departments.Read\",\"Departments.Write\",\"Users.Read\",\"Users.Write\",\"Roles.Read\",\"Roles.Write\"]"
+    "Permissions": "[\"Customers.Read\",\"Customers.Write\",\"Orders.Read\",\"Orders.Write\",\"Products.Read\",\"Products.Write\",\"Products.AdjustStock\",\"Categories.Read\",\"Categories.Write\",\"Suppliers.Read\",\"Suppliers.Write\",\"PurchaseOrders.Read\",\"PurchaseOrders.Write\",\"PurchaseOrders.Approve\",\"PurchaseOrders.Receive\",\"Invoices.Read\",\"Invoices.Write\",\"Invoices.Send\",\"Invoices.Pay\",\"Employees.Read\",\"Employees.Write\",\"Departments.Read\",\"Departments.Write\",\"Users.Read\",\"Users.Write\",\"Roles.Read\",\"Roles.Write\",\"AuditLogs.Read\",\"Reports.Read\",\"Webhooks.Manage\"]"
   },
   {
     "Name": "Sales",
@@ -17,7 +17,7 @@
   },
   {
     "Name": "Finance",
-    "Permissions": "[\"Customers.Read\",\"Invoices.Read\",\"Invoices.Write\",\"Invoices.Send\",\"Invoices.Pay\"]"
+    "Permissions": "[\"Customers.Read\",\"Invoices.Read\",\"Invoices.Write\",\"Invoices.Send\",\"Invoices.Pay\",\"Reports.Read\"]"
   },
   {
     "Name": "HR",

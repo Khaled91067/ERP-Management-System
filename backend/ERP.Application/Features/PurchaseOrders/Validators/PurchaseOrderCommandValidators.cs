@@ -1,6 +1,7 @@
 namespace ERP.Application.Features.PurchaseOrders.Validators;
 
 using ERP.Application.Features.PurchaseOrders.Commands;
+
 using FluentValidation;
 
 public sealed class CreatePurchaseOrderCommandValidator : AbstractValidator<CreatePurchaseOrderCommand>

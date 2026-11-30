@@ -3,6 +3,7 @@ namespace ERP.Domain.Identity.Permissions;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+
 using ERP.Domain.Identity.Roles;
 
 public static class Permissions
@@ -78,6 +79,23 @@ public static class Permissions
         public const string Write = "Roles.Write";
     }
 
+    public static class AuditLogs
+    {
+        public const string Read = "AuditLogs.Read";
+    }
+
+    public static class Reports
+    {
+        public const string Read = "Reports.Read";
+    }
+
+    public static class Webhooks
+    {
+        public const string Manage = "Webhooks.Manage";
+    }
+
+    public const string WebhooksManage = Webhooks.Manage;
+
     public static readonly IReadOnlyList<string> All = typeof(Permissions)
         .GetNestedTypes(BindingFlags.Public | BindingFlags.Static)
         .SelectMany(t => t.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
@@ -130,7 +148,8 @@ public static class Permissions
             Invoices.Read,
             Invoices.Write,
             Invoices.Send,
-            Invoices.Pay
+            Invoices.Pay,
+            Reports.Read
         ],
 
         RoleConstants.HR =>

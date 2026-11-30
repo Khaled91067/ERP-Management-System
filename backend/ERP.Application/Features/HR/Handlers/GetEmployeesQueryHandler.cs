@@ -3,14 +3,16 @@ namespace ERP.Application.Features.HR.Handlers;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Common.Caching;
 using ERP.Application.Common.Models;
 using ERP.Application.Features.HR.Dtos;
 using ERP.Application.Features.HR.Queries;
-using ERP.Domain.HR.Employees;
+
 using MediatR;
+
 using Microsoft.Extensions.Options;
 
 public sealed class GetEmployeesQueryHandler : IRequestHandler<GetEmployeesQuery, PagedResult<EmployeeDto>>
@@ -41,28 +43,7 @@ public sealed class GetEmployeesQueryHandler : IRequestHandler<GetEmployeesQuery
             cacheKey,
             async (ct) =>
             {
-                var options = new QueryOptions<Employee>
-                {
-                    AsNoTracking = true,
-                    OrderBy = q => System.Linq.Queryable.ThenBy(System.Linq.Queryable.OrderBy(q, e => e.FirstName), e => e.LastName)
-                };
-                options.Includes.Add(e => e.Department);
-
-                if (request.DepartmentId.HasValue)
-                {
-                    options.Filters.Add(e => e.DepartmentId == request.DepartmentId.Value);
-                }
-
-                if (!string.IsNullOrWhiteSpace(request.Search))
-                {
-                    var search = request.Search.Trim();
-                    options.Filters.Add(e => e.FirstName.Contains(search) ||
-                                             e.LastName.Contains(search) ||
-                                             e.Email.Value.Contains(search) ||
-                                             e.Position.Contains(search));
-                }
-
-                var pagedEmployees = await _employeeRepository.GetPagedAsync(options, page, pageSize, ct);
+                var pagedEmployees = await _employeeRepository.GetPagedBySearchAsync(request.DepartmentId, request.Search, page, pageSize, ct);
 
                 return pagedEmployees.Map(employee => new EmployeeDto(
                     employee.Id,

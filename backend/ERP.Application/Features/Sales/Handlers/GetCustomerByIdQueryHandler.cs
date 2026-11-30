@@ -1,17 +1,18 @@
 
 namespace ERP.Application.Features.Sales.Handlers;
 
-using ERP.Application.Common.Caching;
-using Microsoft.Extensions.Options;
-using ERP.Application.Abstractions.Caching;
 using System.Threading;
 using System.Threading.Tasks;
 
+using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
+using ERP.Application.Common.Caching;
 using ERP.Application.Features.Sales.Dtos;
 using ERP.Application.Features.Sales.Queries;
 
 using MediatR;
+
+using Microsoft.Extensions.Options;
 
 public sealed class GetCustomerByIdQueryHandler : IRequestHandler<GetCustomerByIdQuery, CustomerDto?>
 {
@@ -38,7 +39,7 @@ public sealed class GetCustomerByIdQueryHandler : IRequestHandler<GetCustomerByI
             cacheKey,
             async (ct) =>
             {
-                var customer = await _customerRepository.GetByIdAsync(request.Id, ct);
+                var customer = await _customerRepository.GetByIdNoTrackingAsync(request.Id, ct);
                 if (customer is null)
                     return null;
 

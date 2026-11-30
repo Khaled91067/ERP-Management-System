@@ -12,13 +12,13 @@ using System.Threading.Tasks;
 
 using ERP.Application.Abstractions.Authentication;
 using ERP.Application.Common.Exceptions;
-using ERP.Infrastructure.Identity;
-using ERP.Infrastructure.Persistence;
+using ERP.Domain.Identity.Roles;
 
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+
+using DomainPermissions = ERP.Domain.Identity.Permissions.Permissions;
 
 public sealed class TokenService : ITokenService
 {
@@ -56,19 +56,33 @@ public sealed class TokenService : ITokenService
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Email, user.Email ?? string.Empty),
             new(JwtRegisteredClaimNames.GivenName, user.FirstName),
-            new(JwtRegisteredClaimNames.FamilyName, user.LastName)
+            new(JwtRegisteredClaimNames.FamilyName, user.LastName),
+            new("security_stamp", user.SecurityStamp ?? string.Empty)
         };
 
         var uniquePermissions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var isAdministrator = false;
 
         foreach (var role in roles)
         {
             if (!string.IsNullOrWhiteSpace(role.Name))
             {
                 claims.Add(new Claim(ClaimTypes.Role, role.Name));
+                if (role.Name.Equals(RoleConstants.Administrator, StringComparison.OrdinalIgnoreCase))
+                {
+                    isAdministrator = true;
+                }
             }
 
             foreach (var permission in role.GetPermissions())
+            {
+                uniquePermissions.Add(permission);
+            }
+        }
+
+        if (isAdministrator)
+        {
+            foreach (var permission in DomainPermissions.All)
             {
                 uniquePermissions.Add(permission);
             }

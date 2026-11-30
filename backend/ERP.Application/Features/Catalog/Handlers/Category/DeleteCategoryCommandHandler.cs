@@ -2,12 +2,14 @@ namespace ERP.Application.Features.Catalog.Handlers;
 
 using System.Threading;
 using System.Threading.Tasks;
+
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Common.Caching;
 using ERP.Application.Features.Catalog.Commands;
 using ERP.Domain.Shared.Exceptions;
+
 using MediatR;
 
 public sealed class DeleteCategoryCommandHandler(

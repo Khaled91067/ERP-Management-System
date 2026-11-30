@@ -106,20 +106,22 @@ public class Invoice : AggregateRoot
 
     public void Pay()
     {
-        if (Status == InvoiceStatus.Draft)
-            throw new BusinessRuleValidationException("Draft invoices must be sent before they can be marked as paid.");
-
-        if (Status == InvoiceStatus.Paid)
-            throw new BusinessRuleValidationException("Invoice is already paid.");
-
-        if (Status == InvoiceStatus.Cancelled)
-            throw new BusinessRuleValidationException("Cancelled invoices cannot be paid.");
-
-        if (Status != InvoiceStatus.Sent && Status != InvoiceStatus.Overdue)
-            throw new BusinessRuleValidationException("Only sent or overdue invoices can be marked as paid.");
-
-        Status = InvoiceStatus.Paid;
-        PaidAt = DateTime.UtcNow;
+        switch (Status)
+        {
+            case InvoiceStatus.Draft:
+                throw new BusinessRuleValidationException("Draft invoices must be sent before they can be marked as paid.");
+            case InvoiceStatus.Paid:
+                throw new BusinessRuleValidationException("Invoice is already paid.");
+            case InvoiceStatus.Cancelled:
+                throw new BusinessRuleValidationException("Cancelled invoices cannot be paid.");
+            case InvoiceStatus.Sent:
+            case InvoiceStatus.Overdue:
+                Status = InvoiceStatus.Paid;
+                PaidAt = DateTime.UtcNow;
+                break;
+            default:
+                throw new BusinessRuleValidationException("Only sent or overdue invoices can be marked as paid.");
+        }
     }
 
     public void Cancel()

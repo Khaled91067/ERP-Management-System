@@ -3,9 +3,9 @@ namespace ERP.Application.Behaviors;
 
 using System.Diagnostics;
 
-using Microsoft.Extensions.Logging;
-
 using MediatR;
+
+using Microsoft.Extensions.Logging;
 
 public class LoggingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
@@ -27,7 +27,7 @@ public class LoggingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, 
 
         try
         {
-            var response = await next();
+            var response = await next(cancellationToken);
             
             timer.Stop();
             _logger.LogInformation("Completed Request: {RequestName} in {ElapsedMilliseconds}ms", requestName, timer.ElapsedMilliseconds);

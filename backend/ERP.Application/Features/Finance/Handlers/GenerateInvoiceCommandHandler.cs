@@ -10,6 +10,7 @@ using ERP.Application.Common.Caching;
 using ERP.Application.Features.Finance.Commands;
 using ERP.Domain.Sales.Invoices;
 using ERP.Domain.Sales.Orders;
+using ERP.Domain.Shared.Constants;
 using ERP.Domain.Shared.Exceptions;
 
 using MediatR;
@@ -45,6 +46,9 @@ public sealed class GenerateInvoiceCommandHandler : IRequestHandler<GenerateInvo
         if (order.OrderLines.Count == 0)
             throw new BusinessRuleValidationException("Cannot generate an invoice for an order with no items.");
 
+        if (await _invoiceRepository.ExistsNonCancelledForOrderAsync(order.Id, cancellationToken))
+            throw new ConflictException($"An active invoice already exists for order {order.Id}.");
+
         // Create the Invoice aggregate
         var invoice = new Invoice(
             order.Id,
@@ -62,8 +66,8 @@ public sealed class GenerateInvoiceCommandHandler : IRequestHandler<GenerateInvo
             // Calculate final price after discount
             var finalUnitPrice = line.UnitPrice.Amount * (1 - line.DiscountPercentage / 100);
 
-            // Add line to invoice (assuming standard 0% tax by default)
-            invoice.AddLine(description, line.Quantity, finalUnitPrice, taxRate: 0);
+            // Apply standard Egypt VAT (14%)
+            invoice.AddLine(description, line.Quantity, finalUnitPrice, taxRate: CurrencyConstants.DefaultVatRate);
         }
 
         _invoiceRepository.Add(invoice);

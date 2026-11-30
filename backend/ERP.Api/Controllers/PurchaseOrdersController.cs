@@ -63,10 +63,11 @@ public sealed class PurchaseOrdersController : ControllerBase
     }
 
     [HttpPatch("{id:int}/status")]
+    [HttpPut("{id:int}/status")]
     [Authorize]
     public async Task<IActionResult> UpdateStatus(int id, UpdatePurchaseOrderStatusRequest request, CancellationToken cancellationToken)
     {
-        var command = new UpdatePurchaseOrderStatusCommand(id, request.Status);
+        var command = new UpdatePurchaseOrderStatusCommand(id, request.Status, request.RowVersion);
         var result = await _sender.Send(command, cancellationToken);
         return result ? NoContent() : NotFound();
     }
@@ -99,4 +100,4 @@ public sealed class PurchaseOrdersController : ControllerBase
     }
 }
 
-public sealed record UpdatePurchaseOrderStatusRequest(string Status);
+public sealed record UpdatePurchaseOrderStatusRequest(string Status, string? RowVersion = null);

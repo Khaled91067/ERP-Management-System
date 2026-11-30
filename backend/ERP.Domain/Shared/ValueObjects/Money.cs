@@ -1,18 +1,15 @@
 namespace ERP.Domain.Shared.ValueObjects;
 
-using System;
-using System.Collections.Generic;
+using System.Globalization;
 
-using ERP.Domain.Shared.Base;
 using ERP.Domain.Shared.Constants;
-using ERP.Domain.Shared.Exceptions;
 
 public class Money : ValueObject
 {
     public const string DefaultCurrency = CurrencyConstants.DefaultCurrency;
 
     public decimal Amount { get; }
-    public string Currency => DefaultCurrency;
+    public string Currency { get; } = DefaultCurrency;
 
     public Money(decimal amount)
     {
@@ -27,37 +24,35 @@ public class Money : ValueObject
         yield return Amount;
     }
 
-    public override string ToString() => Amount.ToString("G");
+    public override string ToString() => Amount.ToString("G", CultureInfo.InvariantCulture);
 
     public static Money operator +(Money left, Money right)
     {
-        if (left == null || right == null)
-            throw new ArgumentNullException("Cannot add null money.");
-            
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+
         return new Money(left.Amount + right.Amount);
     }
 
     public static Money operator -(Money left, Money right)
     {
-        if (left == null || right == null)
-            throw new ArgumentNullException("Cannot subtract null money.");
-            
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+
         return new Money(left.Amount - right.Amount);
     }
 
     public static Money operator *(Money left, decimal multiplier)
     {
-        if (left == null)
-            throw new ArgumentNullException("Cannot multiply null money.");
-            
+        ArgumentNullException.ThrowIfNull(left);
+
         return new Money(left.Amount * multiplier);
     }
 
     public static Money operator *(decimal multiplier, Money right)
     {
-        if (right == null)
-            throw new ArgumentNullException("Cannot multiply null money.");
-            
+        ArgumentNullException.ThrowIfNull(right);
+
         return new Money(multiplier * right.Amount);
     }
 }

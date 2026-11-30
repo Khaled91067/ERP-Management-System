@@ -9,7 +9,8 @@ public sealed record OrderDto(
     string PaymentMethod,
     string ShippingAddress,
     decimal TotalAmount,
-    List<OrderLineDto> Lines);
+    List<OrderLineDto> Lines,
+    string? RowVersion = null);
 
 public sealed record OrderLineDto(
     int Id,

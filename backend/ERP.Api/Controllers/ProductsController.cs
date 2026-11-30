@@ -43,8 +43,15 @@ public sealed class ProductsController(ISender sender) : ControllerBase
     [HasPermission(Permissions.Products.Write)]
     public async Task<IActionResult> Update(int id, UpdateProductRequest request, CancellationToken cancellationToken)
     {
-        var updated = await sender.Send(new UpdateProductCommand(id, request.Name, request.Sku, request.CategoryId,
-            request.UnitPrice, request.CostPrice, request.ReorderLevel), cancellationToken);
+        var updated = await sender.Send(new UpdateProductCommand(
+            id,
+            request.Name,
+            request.Sku,
+            request.CategoryId,
+            request.UnitPrice,
+            request.CostPrice,
+            request.ReorderLevel,
+            request.RowVersion), cancellationToken);
         return updated ? NoContent() : NotFound();
     }
 
@@ -71,6 +78,7 @@ public sealed record UpdateProductRequest(
     int CategoryId,
     decimal UnitPrice,
     decimal CostPrice,
-    int ReorderLevel);
+    int ReorderLevel,
+    string? RowVersion = null);
 
 public sealed record AdjustStockRequest(int QuantityChange);
