@@ -3,7 +3,6 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -17,12 +16,10 @@ import { finalize } from 'rxjs/operators';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
-    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -46,22 +43,30 @@ export class LoginComponent {
 
   readonly loginForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required]],
-    rememberMe: [false]
+    password: ['', [Validators.required]]
   });
 
   onSubmit(): void {
-    this.formValidation.prepareFormForSubmission(this.loginForm);
-    if (this.loginForm.invalid) {
+    if (this.isLoading()) {
       return;
     }
 
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      this.formValidation.clearActiveForm(this.loginForm);
+      return;
+    }
+
+    this.formValidation.prepareFormForSubmission(this.loginForm);
     this.isLoading.set(true);
     const { email, password } = this.loginForm.getRawValue();
 
     this.authService.login({ email, password })
       .pipe(
-        finalize(() => this.isLoading.set(false))
+        finalize(() => {
+          this.isLoading.set(false);
+          this.formValidation.clearActiveForm(this.loginForm);
+        })
       )
       .subscribe({
         next: () => {

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, signal, ViewChild, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, signal, viewChild, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
 import { MatSidenavModule, MatSidenav } from '@angular/material/sidenav';
@@ -11,7 +11,6 @@ import { FooterComponent } from '../footer/footer.component';
 
 @Component({
   selector: 'app-admin-layout',
-  standalone: true,
   imports: [RouterOutlet, MatSidenavModule, BidiModule, HeaderComponent, SidebarComponent, FooterComponent],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss'
@@ -25,7 +24,7 @@ export class AdminLayoutComponent implements OnInit {
   readonly isMobile = signal<boolean>(false);
   readonly mobileSidenavOpen = signal<boolean>(false);
 
-  @ViewChild('sidenav') sidenav!: MatSidenav;
+  readonly sidenav = viewChild.required<MatSidenav>('sidenav');
 
   ngOnInit() {
     this.breakpointObserver.observe([
@@ -54,9 +53,9 @@ export class AdminLayoutComponent implements OnInit {
     if (this.isMobile()) {
       this.mobileSidenavOpen.update(val => !val);
       if (this.mobileSidenavOpen()) {
-        this.sidenav.open();
+        this.sidenav().open();
       } else {
-        this.sidenav.close();
+        this.sidenav().close();
       }
     } else {
       this.sidebarCollapsed.update(val => !val);
@@ -69,7 +68,7 @@ export class AdminLayoutComponent implements OnInit {
 
   onNavigationEnded(): void {
     if (this.isMobile()) {
-      this.sidenav.close();
+      this.sidenav().close();
       this.mobileSidenavOpen.set(false);
     }
   }

@@ -16,7 +16,6 @@ import { Breadcrumb } from '../../models/breadcrumb.model';
  */
 @Component({
   selector: 'app-page-header',
-  standalone: true,
   imports: [RouterLink, MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-header.component.html',

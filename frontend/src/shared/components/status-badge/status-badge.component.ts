@@ -10,7 +10,6 @@ import { TranslationService } from '@core/i18n/translation.service';
  */
 @Component({
   selector: 'app-status-badge',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './status-badge.component.html',
   styleUrl: './status-badge.component.scss'
@@ -26,15 +25,15 @@ export class StatusBadgeComponent {
       return 'success';
     }
 
-    if (['pending', 'draft'].includes(s)) {
+    if (['pending', 'draft', 'retrying'].includes(s)) {
       return 'warning';
     }
 
-    if (['cancelled', 'overdue', 'inactive'].includes(s)) {
+    if (['cancelled', 'overdue', 'inactive', 'failed'].includes(s)) {
       return 'error';
     }
 
-    if (['confirmed', 'shipped', 'sent', 'submitted'].includes(s)) {
+    if (['processing', 'shipped', 'sent', 'submitted'].includes(s)) {
       return 'info';
     }
 

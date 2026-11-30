@@ -8,7 +8,6 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-auth-layout',
-  standalone: true,
   imports: [RouterOutlet, BidiModule, MatButtonModule, MatIconModule, TranslatePipe],
   templateUrl: './auth-layout.component.html',
   styleUrl: './auth-layout.component.scss'

@@ -17,21 +17,22 @@
   </div>
 
   <nav class="nav-menu">
-    @for (group of filteredNavGroups; track group.name) {
+    @for (group of filteredNavGroups(); track group.name) {
       <div class="nav-group" [class.is-expanded]="isGroupExpanded(group.name)">
         @if (!collapsed() && !group.hideHeader) {
           <button 
             type="button" 
             class="nav-group-header" 
             (click)="toggleGroup(group.name)"
+            [attr.aria-expanded]="isGroupExpanded(group.name)"
             [class.active-group]="isGroupActive(group)">
             <div class="group-header-left">
               @if (group.icon) {
-                <mat-icon class="group-icon">{{ group.icon }}</mat-icon>
+                <mat-icon class="group-icon" aria-hidden="true">{{ group.icon }}</mat-icon>
               }
               <span class="group-title">{{ ('sidebar.groups.' + group.name) | translate }}</span>
             </div>
-            <mat-icon class="expand-icon" [class.expanded]="isGroupExpanded(group.name)">
+            <mat-icon class="expand-icon" aria-hidden="true" [class.expanded]="isGroupExpanded(group.name)">
               chevron_right
             </mat-icon>
           </button>
@@ -44,9 +45,10 @@
                 [routerLink]="item.route" 
                 routerLinkActive="active" 
                 class="nav-item-link"
+                [attr.aria-label]="collapsed() ? (('sidebar.items.' + item.label) | translate) : null"
                 [matTooltip]="collapsed() ? (('sidebar.items.' + item.label) | translate) : ''"
                 [matTooltipPosition]="i18n.isRtl() ? 'left' : 'right'">
-                <mat-icon class="nav-icon">{{ item.icon }}</mat-icon>
+                <mat-icon class="nav-icon" aria-hidden="true">{{ item.icon }}</mat-icon>
                 @if (!collapsed()) {
                   <span class="nav-label">{{ ('sidebar.items.' + item.label) | translate }}</span>
                 }

@@ -1,6 +1,6 @@
 .confirm-dialog {
-  min-width: 360px;
-  max-width: 480px;
+  width: min(440px, calc(100vw - 32px));
+  max-width: 100%;
 }
 
 .confirm-dialog__header {
@@ -8,6 +8,7 @@
   align-items: center;
   gap: 12px;
   padding: 20px 24px 0;
+  min-width: 0;
 }
 
 .confirm-dialog__icon--danger {
@@ -15,18 +16,22 @@
   font-size: 28px;
   width: 28px;
   height: 28px;
+  flex-shrink: 0;
 }
 
 h2[mat-dialog-title] {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 600;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 mat-dialog-content p {
   color: var(--text-secondary);
   margin: 0;
   line-height: 1.6;
+  overflow-wrap: break-word;
 }
 
 mat-dialog-actions {

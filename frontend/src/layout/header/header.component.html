@@ -8,11 +8,6 @@
       [attr.aria-label]="'header.toggleSidebar' | translate">
       <mat-icon>menu</mat-icon>
     </button>
-    <div class="search-box">
-      <mat-icon class="search-icon">search</mat-icon>
-      <input type="text" class="search-input" [placeholder]="'header.searchPlaceholder' | translate" readonly />
-      <kbd class="search-kbd">Ctrl K</kbd>
-    </div>
   </div>
 
   <div class="header-right">
@@ -29,14 +24,116 @@
       </span>
     </button>
 
-    <button 
+    <button
       type="button"
-      mat-icon-button 
-      class="header-icon-btn"
+      mat-icon-button
+      class="header-icon-btn notification-bell-btn"
+      cdkOverlayOrigin
+      #notificationsOrigin="cdkOverlayOrigin"
+      (click)="toggleNotifications()"
+      [class.is-open]="isNotificationsOpen()"
+      [attr.aria-expanded]="isNotificationsOpen()"
+      aria-haspopup="dialog"
       [matTooltip]="'header.notifications' | translate"
       [attr.aria-label]="'header.notifications' | translate">
-      <mat-icon>notifications_none</mat-icon>
+      <mat-icon>{{ notificationsService.unreadCount() > 0 ? 'notifications_active' : 'notifications_none' }}</mat-icon>
+      @if (notificationsService.unreadCount() > 0) {
+        <span class="bell-unread-badge" aria-hidden="true">{{ badgeLabel() }}</span>
+      }
     </button>
+
+    <ng-template
+      cdkConnectedOverlay
+      [cdkConnectedOverlayOrigin]="notificationsOrigin"
+      [cdkConnectedOverlayOpen]="isNotificationsOpen()"
+      [cdkConnectedOverlayPositions]="overlayPositions"
+      [cdkConnectedOverlayHasBackdrop]="true"
+      cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+      [cdkConnectedOverlayPush]="true"
+      [cdkConnectedOverlayViewportMargin]="12"
+      (backdropClick)="closeNotifications()"
+      (detach)="closeNotifications()">
+      <section
+        class="notifications-popover"
+        role="dialog"
+        [attr.dir]="i18n.dir()"
+        [attr.aria-label]="'notifications.title' | translate">
+        <header class="np-header">
+          <div class="np-header-title">
+            <span class="np-title">{{ 'notifications.title' | translate }}</span>
+            @if (notificationsService.unreadCount() > 0) {
+              <span class="np-count-pill">{{ badgeLabel() }}</span>
+            }
+          </div>
+          <button
+            type="button"
+            class="np-mark-all-btn"
+            (click)="markAllAsRead()"
+            [disabled]="notificationsService.unreadCount() === 0">
+            <mat-icon>done_all</mat-icon>
+            <span>{{ 'notifications.markAllRead' | translate }}</span>
+          </button>
+        </header>
+
+        <div class="np-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="np-tab"
+            [class.active]="activeFilter() === 'all'"
+            [attr.aria-selected]="activeFilter() === 'all'"
+            (click)="setFilter('all')">
+            {{ 'notifications.all' | translate }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="np-tab"
+            [class.active]="activeFilter() === 'unread'"
+            [attr.aria-selected]="activeFilter() === 'unread'"
+            (click)="setFilter('unread')">
+            {{ 'notifications.unread' | translate }}
+          </button>
+        </div>
+
+        <div class="np-feed">
+          @if (notificationsService.loading() && notificationsService.notifications().length === 0) {
+            <div class="np-state">
+              <mat-spinner diameter="26"></mat-spinner>
+            </div>
+          } @else if (displayedNotifications().length === 0) {
+            <div class="np-state">
+              <div class="np-empty-icon">
+                <mat-icon>{{ activeFilter() === 'unread' ? 'mark_email_read' : 'notifications_off' }}</mat-icon>
+              </div>
+              <span class="np-empty-text">
+                {{ (activeFilter() === 'unread' ? 'notifications.emptyUnread' : 'notifications.empty') | translate }}
+              </span>
+            </div>
+          } @else {
+            @for (item of displayedNotifications(); track item.id) {
+              <button
+                type="button"
+                class="np-item"
+                [class.unread]="!item.isRead"
+                (click)="onNotificationClick(item)">
+                <div class="np-icon-badge" [attr.data-type]="item.type" aria-hidden="true">
+                  <mat-icon>{{ getNotificationIcon(item.type) }}</mat-icon>
+                </div>
+                <div class="np-content">
+                  <div class="np-item-title" dir="auto">{{ item.title }}</div>
+                  <div class="np-item-message" dir="auto">{{ item.message }}</div>
+                  <div class="np-item-time">{{ formatRelativeTime(item.createdAt) }}</div>
+                </div>
+                @if (!item.isRead) {
+                  <span class="np-unread-dot" aria-hidden="true"></span>
+                }
+              </button>
+            }
+          }
+        </div>
+      </section>
+    </ng-template>
 
     @if (authService.currentUser(); as user) {
       <div class="user-profile">

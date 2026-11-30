@@ -10,7 +10,6 @@ import { ConfirmDialogData } from '../../models/confirmation-dialog.model';
  */
 @Component({
   selector: 'app-confirmation-dialog',
-  standalone: true,
   imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './confirmation-dialog.component.html',

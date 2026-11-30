@@ -10,6 +10,12 @@
   .table-toolbar {
     flex-direction: column;
   }
+
+  .search-field,
+  .filter-field {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 .search-field {
@@ -38,9 +44,17 @@
 }
 
 .actions-column {
-  width: 120px;
+  width: 140px;
   white-space: nowrap;
   text-align: end;
+}
+
+.clickable-row {
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.025);
+  }
 }
 
 .empty-cell {
@@ -58,6 +72,7 @@
 .date-info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   padding: 8px 0;
 }
 
@@ -72,6 +87,7 @@
 .emp-position,
 .role-name {
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .customer-email,
@@ -82,4 +98,5 @@
 .emp-dept {
   font-size: 0.75rem;
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }

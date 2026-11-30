@@ -11,11 +11,12 @@
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
-    <button mat-button [mat-dialog-close]="false">
+    <button mat-button type="button" [mat-dialog-close]="false">
       {{ data.cancelText ?? ('common.cancel' | translate) }}
     </button>
     <button
       mat-flat-button
+      type="button"
       [color]="data.danger ? 'warn' : 'primary'"
       [mat-dialog-close]="true"
     >

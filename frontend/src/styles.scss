@@ -131,21 +131,21 @@ html, body {
 
 /* Global Typography Classes */
 .page-title {
-  font-size: 32px !important;
-  font-weight: 700 !important;
+  font-size: 28px;
+  font-weight: 700;
   color: var(--text-primary);
   margin: 0;
 }
 
 .section-title {
-  font-size: 22px !important;
-  font-weight: 600 !important;
+  font-size: 20px;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
 .mat-mdc-card-title {
-  font-size: 18px !important;
-  font-weight: 600 !important;
+  font-size: 18px;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -212,6 +212,21 @@ html, body {
   text-align: start;
 }
 
+.mat-mdc-form-field-infix {
+  min-width: 0 !important;
+  width: auto !important;
+}
+
+.mat-mdc-form-field-has-icon-prefix .mdc-text-field--outlined .mdc-floating-label:not(.mdc-floating-label--float-above) {
+  left: 48px !important;
+  right: auto !important;
+}
+
+[dir="rtl"] .mat-mdc-form-field-has-icon-prefix .mdc-text-field--outlined .mdc-floating-label:not(.mdc-floating-label--float-above) {
+  left: auto !important;
+  right: 56px !important;
+}
+
 /* Input overrides for cohesive enterprise feel */
 .mdc-text-field--outlined .mdc-notched-outline__leading,
 .mdc-text-field--outlined .mdc-notched-outline__notch,
@@ -234,7 +249,7 @@ html, body {
 .mdc-text-field--invalid .mdc-notched-outline__leading,
 .mdc-text-field--invalid .mdc-notched-outline__notch,
 .mdc-text-field--invalid .mdc-notched-outline__trailing {
-  border-color: var(--status-error-border) !important;
+  border-color: var(--error-color) !important;
 }
 
 .mat-mdc-snack-bar-container {
@@ -254,6 +269,283 @@ html, body {
   border: 1px solid var(--border-default);
   border-radius: var(--radius-menu);
   box-shadow: var(--shadow-elevated);
+}
+
+/* Notifications CDK Overlay Popover (Desktop + Mobile, LTR + RTL) */
+@keyframes npFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.notifications-popover {
+  width: min(390px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  background-color: var(--surface-menu, #ffffff);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default, #e5e7eb);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px -10px rgba(15, 23, 42, 0.18), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  animation: npFadeSlideIn 140ms cubic-bezier(0.2, 0, 0, 1);
+
+  .np-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 14px 16px 10px;
+  }
+
+  .np-header-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .np-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.25;
+  }
+
+  .np-count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: rgba(198, 106, 69, 0.14);
+    color: var(--primary-base, #c66a45);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .np-mark-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 34px;
+    padding: 4px 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--primary-base, #c66a45);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color 0.15s ease, opacity 0.15s ease;
+
+    .mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: rgba(198, 106, 69, 0.1);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+
+  .np-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 0 16px 10px;
+    border-bottom: 1px solid var(--border-default, #e5e7eb);
+  }
+
+  .np-tab {
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+    &:hover:not(.active) {
+      background-color: var(--table-row-hover, rgba(0, 0, 0, 0.04));
+      color: var(--text-primary);
+    }
+
+    &.active {
+      background-color: rgba(198, 106, 69, 0.12);
+      color: var(--primary-base, #c66a45);
+      border-color: rgba(198, 106, 69, 0.25);
+    }
+  }
+
+  .np-feed {
+    max-height: min(400px, 65vh);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .np-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--text-secondary);
+  }
+
+  .np-empty-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background-color: var(--bg-page, rgba(0, 0, 0, 0.04));
+    color: var(--text-tertiary);
+  }
+
+  .np-empty-text {
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+
+  .np-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 16px;
+    border: none;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 0.15s ease;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &:hover {
+      background-color: var(--table-row-hover, rgba(0, 0, 0, 0.035));
+    }
+
+    &.unread {
+      background-color: rgba(198, 106, 69, 0.065);
+
+      &:hover {
+        background-color: rgba(198, 106, 69, 0.11);
+      }
+    }
+  }
+
+  .np-icon-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background-color: rgba(198, 106, 69, 0.12);
+    color: var(--primary-base, #c66a45);
+
+    .mat-icon {
+      font-size: 19px;
+      width: 19px;
+      height: 19px;
+    }
+
+    &[data-type='LowStock'] {
+      background-color: rgba(220, 38, 38, 0.12);
+      color: #dc2626;
+    }
+
+    &[data-type='InvoiceOverdue'] {
+      background-color: rgba(217, 119, 6, 0.14);
+      color: #d97706;
+    }
+
+    &[data-type='PurchaseOrderApproved'] {
+      background-color: rgba(37, 99, 235, 0.12);
+      color: #2563eb;
+    }
+
+    &[data-type='PurchaseOrderReceived'] {
+      background-color: rgba(5, 150, 105, 0.12);
+      color: #059669;
+    }
+  }
+
+  .np-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .np-item-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.35;
+  }
+
+  .np-item-message {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.42;
+  }
+
+  .np-item-time {
+    font-size: 0.72rem;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+  }
+
+  .np-unread-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--primary-base, #c66a45);
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+}
+
+@media (max-width: 599px) {
+  .notifications-popover {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+  }
 }
 
 /* Material Icons rendering */
@@ -279,20 +571,27 @@ html, body {
 
 /* Standardized Material Table Header & Cell Styling */
 .mat-mdc-header-cell {
-  font-size: 13px !important;
-  font-weight: 600 !important;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--text-primary);
   background-color: var(--bg-page);
   border-bottom: 1px solid var(--border-table);
-  padding: 12px 16px !important;
+  padding: 12px 16px;
   text-align: start;
 }
 
 .mat-mdc-cell {
   border-bottom: 1px solid var(--border-table);
   color: var(--text-primary);
-  padding: 12px 16px !important;
+  padding: 12px 16px;
   text-align: start;
+}
+
+@media (max-width: 600px) {
+  .mat-mdc-header-cell,
+  .mat-mdc-cell {
+    padding: 8px 10px;
+  }
 }
 
 .mat-mdc-row {
@@ -371,6 +670,7 @@ html, body {
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.25;
+  white-space: nowrap;
 
   &.badge-success {
     background-color: var(--status-success-bg);

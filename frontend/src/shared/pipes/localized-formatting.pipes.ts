@@ -49,29 +49,72 @@ export function toDateOnlyIsoString(value: Date | string | null | undefined): st
 
 export type DateFormatPreset = 'shortDate' | 'mediumDate' | 'longDate' | 'fullDate' | 'short' | 'medium';
 
+const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
+const numberFormatterCache = new Map<string, Intl.NumberFormat>();
+
+function getCachedDateFormatter(
+  locale: string,
+  format: DateFormatPreset,
+  options: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormat {
+  const cacheKey = `${locale}|${format}`;
+  let formatter = dateFormatterCache.get(cacheKey);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    dateFormatterCache.set(cacheKey, formatter);
+  }
+  return formatter;
+}
+
+function getCachedNumberFormatter(
+  cacheKey: string,
+  locale: string,
+  options: Intl.NumberFormatOptions
+): Intl.NumberFormat {
+  let formatter = numberFormatterCache.get(cacheKey);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, options);
+    numberFormatterCache.set(cacheKey, formatter);
+  }
+  return formatter;
+}
+
 @Pipe({
   name: 'localDate',
-  standalone: true,
   pure: false
 })
 export class LocaleDatePipe implements PipeTransform {
   private readonly i18n = inject(TranslationService);
 
+  private lastValue: Date | string | number | null | undefined;
+  private lastFormat: DateFormatPreset | null = null;
+  private lastLocale: string | null = null;
+  private lastOutput = '';
+
   transform(
     value: Date | string | number | null | undefined,
     format: DateFormatPreset = 'mediumDate'
   ): string {
-    const date = parseDateSafe(value);
-    if (!date) return '';
-
     const locale = this.i18n.localeId();
-    const options = this.getFormatOptions(format);
-
-    try {
-      return new Intl.DateTimeFormat(locale, options).format(date);
-    } catch {
-      return date.toLocaleDateString();
+    if (value === this.lastValue && format === this.lastFormat && locale === this.lastLocale) {
+      return this.lastOutput;
     }
+
+    const date = parseDateSafe(value);
+    let output = '';
+    if (date) {
+      try {
+        output = getCachedDateFormatter(locale, format, this.getFormatOptions(format)).format(date);
+      } catch {
+        output = date.toLocaleDateString();
+      }
+    }
+
+    this.lastValue = value;
+    this.lastFormat = format;
+    this.lastLocale = locale;
+    this.lastOutput = output;
+    return output;
   }
 
   private getFormatOptions(format: DateFormatPreset): Intl.DateTimeFormatOptions {
@@ -97,11 +140,14 @@ export const DEFAULT_CURRENCY_CODE = 'EGP';
 
 @Pipe({
   name: 'localCurrency',
-  standalone: true,
   pure: false
 })
 export class LocaleCurrencyPipe implements PipeTransform {
   private readonly i18n = inject(TranslationService);
+
+  private lastValue: number | string | null | undefined;
+  private lastKey: string | null = null;
+  private lastOutput = '';
 
   transform(
     value: number | string | null | undefined,
@@ -109,59 +155,78 @@ export class LocaleCurrencyPipe implements PipeTransform {
     minimumFractionDigits: number = 2,
     maximumFractionDigits: number = 2
   ): string {
-    if (value === null || value === undefined || value === '') {
-      return '';
-    }
-
-    const numericValue = typeof value === 'string' ? Number(value) : value;
-    if (isNaN(numericValue)) {
-      return '';
-    }
-
     const locale = this.i18n.localeId();
-    try {
-      return new Intl.NumberFormat(locale, {
-        style: 'currency',
-        currency: currencyCode,
-        minimumFractionDigits,
-        maximumFractionDigits
-      }).format(numericValue);
-    } catch {
-      return `${currencyCode} ${numericValue.toFixed(minimumFractionDigits)}`;
+    const cacheKey = `cur|${locale}|${currencyCode}|${minimumFractionDigits}|${maximumFractionDigits}`;
+
+    if (value === this.lastValue && cacheKey === this.lastKey) {
+      return this.lastOutput;
     }
+
+    let output = '';
+    if (value !== null && value !== undefined && value !== '') {
+      const numericValue = typeof value === 'string' ? Number(value) : value;
+      if (!isNaN(numericValue)) {
+        try {
+          output = getCachedNumberFormatter(cacheKey, locale, {
+            style: 'currency',
+            currency: currencyCode,
+            minimumFractionDigits,
+            maximumFractionDigits
+          }).format(numericValue);
+        } catch {
+          output = `${currencyCode} ${numericValue.toFixed(minimumFractionDigits)}`;
+        }
+      }
+    }
+
+    this.lastValue = value;
+    this.lastKey = cacheKey;
+    this.lastOutput = output;
+    return output;
   }
 }
 
 @Pipe({
   name: 'localNumber',
-  standalone: true,
   pure: false
 })
 export class LocaleNumberPipe implements PipeTransform {
   private readonly i18n = inject(TranslationService);
+
+  private lastValue: number | string | null | undefined;
+  private lastKey: string | null = null;
+  private lastOutput = '';
 
   transform(
     value: number | string | null | undefined,
     minimumFractionDigits: number = 0,
     maximumFractionDigits: number = 2
   ): string {
-    if (value === null || value === undefined || value === '') {
-      return '';
-    }
-
-    const numericValue = typeof value === 'string' ? Number(value) : value;
-    if (isNaN(numericValue)) {
-      return '';
-    }
-
     const locale = this.i18n.localeId();
-    try {
-      return new Intl.NumberFormat(locale, {
-        minimumFractionDigits,
-        maximumFractionDigits
-      }).format(numericValue);
-    } catch {
-      return String(numericValue);
+    const cacheKey = `num|${locale}|${minimumFractionDigits}|${maximumFractionDigits}`;
+
+    if (value === this.lastValue && cacheKey === this.lastKey) {
+      return this.lastOutput;
     }
+
+    let output = '';
+    if (value !== null && value !== undefined && value !== '') {
+      const numericValue = typeof value === 'string' ? Number(value) : value;
+      if (!isNaN(numericValue)) {
+        try {
+          output = getCachedNumberFormatter(cacheKey, locale, {
+            minimumFractionDigits,
+            maximumFractionDigits
+          }).format(numericValue);
+        } catch {
+          output = String(numericValue);
+        }
+      }
+    }
+
+    this.lastValue = value;
+    this.lastKey = cacheKey;
+    this.lastOutput = output;
+    return output;
   }
 }

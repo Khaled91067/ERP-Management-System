@@ -1,13 +1,16 @@
 <div class="page-header">
   @if (breadcrumbs().length > 0) {
     <nav class="page-header__breadcrumbs" aria-label="Breadcrumb">
-      @for (crumb of breadcrumbs(); track crumb.label; let last = $last) {
+      @for (crumb of breadcrumbs(); track $index; let last = $last) {
         @if (crumb.link && !last) {
           <a [routerLink]="crumb.link" class="page-header__crumb page-header__crumb--link">
             {{ translateCrumb(crumb.label) }}
           </a>
         } @else {
-          <span class="page-header__crumb" [class.page-header__crumb--active]="last">
+          <span
+            class="page-header__crumb"
+            [class.page-header__crumb--active]="last"
+            [attr.aria-current]="last ? 'page' : null">
             {{ translateCrumb(crumb.label) }}
           </span>
         }
@@ -26,6 +29,7 @@
     @if (actionLabel()) {
       <button
         mat-flat-button
+        type="button"
         color="primary"
         class="page-header__action"
         (click)="action.emit()"

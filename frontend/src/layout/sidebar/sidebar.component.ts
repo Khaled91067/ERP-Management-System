@@ -1,18 +1,17 @@
-import { Component, inject, input, output, signal, OnInit, DestroyRef } from '@angular/core';
+import { Component, computed, inject, input, output, signal, OnInit, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { filter } from 'rxjs/operators';
-import { AuthService } from '../../core/auth/auth.service';
-import { PERMISSIONS } from '../../core/auth/permissions';
-import { TranslationService } from '../../core/i18n/translation.service';
-import { TranslatePipe } from '../../shared/pipes/translate.pipe';
+import { AuthService } from '@core/auth/auth.service';
+import { PERMISSIONS } from '@core/auth/permissions';
+import { TranslationService } from '@core/i18n/translation.service';
+import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { NavGroup } from '../models/nav.model';
 
 @Component({
   selector: 'app-sidebar',
-  standalone: true,
   imports: [RouterLink, RouterLinkActive, MatIconModule, MatTooltipModule, TranslatePipe],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss'
@@ -37,7 +36,8 @@ export class SidebarComponent implements OnInit {
       hideHeader: true,
       icon: 'dashboard',
       items: [
-        { label: 'Dashboard', route: '/admin/dashboard', icon: 'dashboard' }
+        { label: 'Dashboard', route: '/admin/dashboard', icon: 'dashboard' },
+        { label: 'Reports', route: '/admin/reports', icon: 'assessment', permissions: [PERMISSIONS.Reports.Read] }
       ]
     },
     {
@@ -84,32 +84,39 @@ export class SidebarComponent implements OnInit {
       icon: 'settings',
       items: [
         { label: 'Users', route: '/admin/users', icon: 'manage_accounts', permissions: [PERMISSIONS.Users.Read] },
-        { label: 'Roles', route: '/admin/roles', icon: 'security', permissions: [PERMISSIONS.Roles.Read] }
+        { label: 'Roles', route: '/admin/roles', icon: 'security', permissions: [PERMISSIONS.Roles.Read] },
+        { label: 'Audit Logs', route: '/admin/audit-logs', icon: 'history', permissions: [PERMISSIONS.AuditLogs.Read] },
+        { label: 'Webhooks', route: '/admin/webhooks', icon: 'webhook', permissions: [PERMISSIONS.Webhooks.Manage] }
       ]
     }
   ];
 
   private readonly authService = inject(AuthService);
 
-  get filteredNavGroups(): NavGroup[] {
-    return this.navGroups
+  readonly filteredNavGroups = computed<NavGroup[]>(() =>
+    this.navGroups
       .map(group => ({
         ...group,
         items: group.items.filter(item =>
           !item.permissions?.length || this.authService.hasAnyPermission(item.permissions)
         )
       }))
-      .filter(group => group.items.length > 0);
-  }
+      .filter(group => group.items.length > 0)
+  );
+
+  private readonly currentUrl = signal(this.router.url);
 
   ngOnInit(): void {
+    this.currentUrl.set(this.router.url);
     this.autoExpandActiveGroup(this.router.url);
 
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe((event) => {
-      this.autoExpandActiveGroup(event.urlAfterRedirects || event.url);
+      const nextUrl = event.urlAfterRedirects || event.url;
+      this.currentUrl.set(nextUrl);
+      this.autoExpandActiveGroup(nextUrl);
       this.navigationEnded.emit();
     });
   }
@@ -131,8 +138,8 @@ export class SidebarComponent implements OnInit {
   }
 
   isGroupActive(group: NavGroup): boolean {
-    const currentUrl = this.router.url;
-    return group.items.some(item => currentUrl.startsWith(item.route));
+    const url = this.currentUrl();
+    return group.items.some(item => url.startsWith(item.route));
   }
 
   private autoExpandActiveGroup(url: string): void {

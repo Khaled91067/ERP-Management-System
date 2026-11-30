@@ -1,18 +1,19 @@
 .auth-layout-container {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-  padding: 1.5rem 1rem;
+  padding: 4.5rem 1rem 1.5rem;
   position: relative;
+  overflow-x: hidden;
 }
 
 .auth-lang-bar {
   position: absolute;
-  top: 1.25rem;
-  inset-inline-end: 1.5rem;
+  top: 1rem;
+  inset-inline-end: 1rem;
 }
 
 .auth-lang-btn {
@@ -38,6 +39,7 @@
 .auth-layout-content {
   width: 100%;
   max-width: 460px;
+  min-width: 0;
   display: flex;
   justify-content: center;
 }
