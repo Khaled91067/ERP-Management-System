@@ -6,8 +6,10 @@
 
 .page-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 8px;
 }
 
@@ -67,13 +69,15 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 24px !important;
+  gap: 12px;
+  padding: 20px !important;
 }
 
 .kpi-details {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .kpi-label {
@@ -88,11 +92,13 @@
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .kpi-icon-wrapper {
   width: 48px;
   height: 48px;
+  flex-shrink: 0;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -125,10 +131,71 @@
   color: #3B82F6;
 }
 
+.kpi-finance {
+  background-color: rgba(14, 165, 233, 0.12);
+  color: #0284c7;
+}
+
+.kpi-collected {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.kpi-alert {
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+
+.kpi-purchasing {
+  background-color: rgba(139, 92, 246, 0.12);
+  color: #7c3aed;
+}
+
+.kpi-sub {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.kpi-sub-warn {
+  color: var(--status-error-text);
+  font-weight: 600;
+}
+
+.welcome-card {
+  padding: 16px;
+}
+
+.welcome-content {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  .welcome-icon {
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+    color: var(--primary-base);
+  }
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 1.25rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+}
+
 .tables-grid {
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 24px;
+
+  &.single-column {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 1024px) {
@@ -137,10 +204,16 @@
   }
 }
 
+.table-card {
+  min-width: 0;
+}
+
 .table-card-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 20px 24px 12px;
   border-bottom: 1px solid var(--border-divider);
 }
@@ -170,11 +243,15 @@
 
   &:hover {
     color: var(--primary-hover);
-    
+
     mat-icon {
       transform: translateX(2px);
     }
   }
+}
+
+:host-context([dir="rtl"]) .view-all-link:hover mat-icon {
+  transform: scaleX(-1) translateX(2px);
 }
 
 .row-link {

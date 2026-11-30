@@ -15,6 +15,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { OrdersService } from '../orders.service';
 import { Order } from '../models/order.model';
+import { OrderDetailDialogComponent } from '../order-detail-dialog/order-detail-dialog.component';
 import { InvoicesService } from '@features/invoices/invoices.service';
 import { CustomersService } from '@features/customers/customers.service';
 import { Customer } from '@features/customers/models/customer.model';
@@ -30,7 +31,6 @@ import { LocaleCurrencyPipe, LocaleDatePipe, toDateOnlyIsoString } from '@shared
 
 @Component({
   selector: 'app-orders-list',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatTableModule,
@@ -149,6 +149,13 @@ export class OrdersListComponent implements OnInit {
     });
   }
 
+  viewOrderDetails(order: Order): void {
+    this.dialog.open(OrderDetailDialogComponent, {
+      data: { id: order.id },
+      maxWidth: '92vw'
+    });
+  }
+
   generateInvoice(order: Order): void {
     const dueDate = new Date();
     dueDate.setDate(dueDate.getDate() + 30);
@@ -157,8 +164,10 @@ export class OrdersListComponent implements OnInit {
       orderId: order.id,
       dueDate: toDateOnlyIsoString(dueDate)
     }).subscribe({
-      next: (invoiceId) => {
-        this.notification.success(this.i18n.translate('orders.invoiceGenerated', { id: invoiceId }));
+      next: (response) => {
+        const invoiceId = typeof response === 'number' ? response : response.id;
+        const formattedId = String(invoiceId).padStart(5, '0');
+        this.notification.success(this.i18n.translate('orders.invoiceGenerated', { id: formattedId }));
         this.router.navigate(['/admin/invoices']);
       }
     });

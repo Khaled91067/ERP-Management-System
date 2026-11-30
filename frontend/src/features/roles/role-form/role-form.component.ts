@@ -119,12 +119,32 @@ export const PERMISSION_MODULES: PermissionModule[] = [
       { key: 'Roles.Read', labelKey: 'roles.permissionsMap.Roles.Read' },
       { key: 'Roles.Write', labelKey: 'roles.permissionsMap.Roles.Write' }
     ]
+  },
+  {
+    nameKey: 'roles.modules.auditLogs',
+    icon: 'history',
+    permissions: [
+      { key: 'AuditLogs.Read', labelKey: 'roles.permissionsMap.AuditLogs.Read' }
+    ]
+  },
+  {
+    nameKey: 'roles.modules.reports',
+    icon: 'assessment',
+    permissions: [
+      { key: 'Reports.Read', labelKey: 'roles.permissionsMap.Reports.Read' }
+    ]
+  },
+  {
+    nameKey: 'roles.modules.webhooks',
+    icon: 'webhook',
+    permissions: [
+      { key: 'Webhooks.Manage', labelKey: 'roles.permissionsMap.Webhooks.Manage' }
+    ]
   }
 ];
 
 @Component({
   selector: 'app-role-form',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,

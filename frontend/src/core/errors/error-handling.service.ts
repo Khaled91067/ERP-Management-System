@@ -251,6 +251,9 @@ export class ErrorHandlingService {
         if (lowerDetail.includes('already cancelled') || lowerDetail.includes('already canceled')) {
           return 'errors.orderAlreadyCancelled';
         }
+        if (lowerDetail.includes('segregation of duties')) {
+          return 'errors.segregationOfDuties';
+        }
         if (lowerDetail.includes('already paid')) {
           return 'errors.invoiceAlreadyPaid';
         }

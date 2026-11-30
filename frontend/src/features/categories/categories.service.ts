@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/services/api.service';
 import { Observable } from 'rxjs';
-import { PaginatedResult } from '@core/models/api-response.model';
+import { CreatedIdResponse, PaginatedResult } from '@core/models/api-response.model';
 import { PaginationParams } from '@core/models/pagination.model';
 import { Category } from './models/category.model';
 
@@ -20,8 +20,8 @@ export class CategoriesService {
     return this.apiService.getById<Category>(this.endpoint, id);
   }
 
-  createCategory(data: Partial<Category>): Observable<number> {
-    return this.apiService.create<Partial<Category>, number>(this.endpoint, data);
+  createCategory(data: Partial<Category>): Observable<CreatedIdResponse> {
+    return this.apiService.create<Partial<Category>, CreatedIdResponse>(this.endpoint, data);
   }
 
   updateCategory(id: number, data: Partial<Category>): Observable<void> {

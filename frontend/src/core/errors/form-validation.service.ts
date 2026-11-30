@@ -26,6 +26,10 @@ export class FormValidationService {
    * redundant global toast notifications.
    */
   prepareFormForSubmission(form: FormGroup): void {
+    if (form.invalid) {
+      this.clearActiveForm(form);
+      return;
+    }
     this.activeForm = form;
   }
 

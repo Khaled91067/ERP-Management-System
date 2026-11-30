@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Subject, throwError, of } from 'rxjs';
-import { authInterceptor, resetAuthInterceptorState } from './auth.interceptor';
+import { AuthRefreshCoordinator, authInterceptor } from './auth.interceptor';
 import { errorInterceptor } from './error.interceptor';
 import { AuthService } from '@core/auth/auth.service';
 import { APP_CONFIG } from '@core/config/app-config.token';
@@ -23,7 +23,6 @@ describe('authInterceptor & errorInterceptor Integration', () => {
   };
 
   beforeEach(() => {
-    resetAuthInterceptorState();
     let currentToken: string | null = 'expired-jwt-token';
 
     authServiceMock = {
@@ -57,7 +56,7 @@ describe('authInterceptor & errorInterceptor Integration', () => {
 
   afterEach(() => {
     httpMock.verify();
-    resetAuthInterceptorState();
+    TestBed.inject(AuthRefreshCoordinator).reset();
   });
 
   it('refreshes the access token on 401 and retries the original request silently without showing an error toast', () => {

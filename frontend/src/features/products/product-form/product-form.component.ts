@@ -11,6 +11,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { ProductsService } from '../products.service';
 import { CategoriesService } from '@features/categories/categories.service';
 import { Category } from '@features/categories/models/category.model';
+import { AuthService } from '@core/auth/auth.service';
+import { PERMISSIONS } from '@core/auth/permissions';
 import { FormValidationService } from '@core/errors/form-validation.service';
 import { TranslationService } from '@core/i18n/translation.service';
 import { NotificationService } from '@core/services/notification.service';
@@ -19,7 +21,6 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-product-form',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -37,6 +38,7 @@ export class ProductFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly productsService = inject(ProductsService);
   private readonly categoriesService = inject(CategoriesService);
+  private readonly authService = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly formValidation = inject(FormValidationService);
   private readonly i18n = inject(TranslationService);
@@ -47,6 +49,7 @@ export class ProductFormComponent implements OnInit {
   readonly isSaving = signal(false);
   readonly availableCategories = signal<Category[]>([]);
   productId: number | null = null;
+  private productRowVersion: string | null = null;
 
   readonly productForm = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -69,6 +72,9 @@ export class ProductFormComponent implements OnInit {
   }
 
   private loadCategories(): void {
+    if (!this.authService.hasPermission(PERMISSIONS.Categories.Read)) {
+      return;
+    }
     this.categoriesService.getCategories({ page: 1, pageSize: 100 }).subscribe({
       next: (res) => this.availableCategories.set(res.items)
     });
@@ -77,6 +83,7 @@ export class ProductFormComponent implements OnInit {
   private loadProduct(id: number): void {
     this.productsService.getProduct(id).subscribe({
       next: (product) => {
+        this.productRowVersion = product.rowVersion ?? null;
         this.productForm.patchValue(product);
       },
       error: () => {
@@ -100,7 +107,8 @@ export class ProductFormComponent implements OnInit {
           categoryId: formVal.categoryId as number,
           unitPrice: formVal.unitPrice,
           costPrice: formVal.costPrice,
-          reorderLevel: formVal.reorderLevel
+          reorderLevel: formVal.reorderLevel,
+          rowVersion: this.productRowVersion
         })
       : this.productsService.createProduct({
           name: formVal.name,

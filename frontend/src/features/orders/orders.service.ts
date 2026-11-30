@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/services/api.service';
 import { Observable } from 'rxjs';
-import { PaginatedResult } from '@core/models/api-response.model';
-import { Order, OrderPaginationParams } from './models/order.model';
+import { CreatedIdResponse, PaginatedResult } from '@core/models/api-response.model';
+import { CreateOrderRequest, Order, OrderPaginationParams } from './models/order.model';
 
 @Injectable({
   providedIn: 'root'
@@ -15,8 +15,12 @@ export class OrdersService {
     return this.apiService.getAll<Order>(this.endpoint, params);
   }
 
-  createOrder(data: Partial<Order>): Observable<number> {
-    return this.apiService.create<Partial<Order>, number>(this.endpoint, data);
+  getOrder(id: number): Observable<Order> {
+    return this.apiService.getById<Order>(this.endpoint, id);
+  }
+
+  createOrder(data: CreateOrderRequest): Observable<CreatedIdResponse> {
+    return this.apiService.create<CreateOrderRequest, CreatedIdResponse>(this.endpoint, data);
   }
 
   updateOrderStatus(id: number, status: string): Observable<void> {

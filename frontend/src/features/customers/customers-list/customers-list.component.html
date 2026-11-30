@@ -9,8 +9,9 @@
 
   <div class="table-toolbar">
     <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-      <mat-icon matPrefix>search</mat-icon>
-      <input matInput [formControl]="searchControl" [placeholder]="'customers.searchPlaceholder' | translate">
+      <mat-icon matIconPrefix>search</mat-icon>
+      <input matInput [formControl]="searchControl" [placeholder]="'customers.searchPlaceholder' | translate"
+             [attr.aria-label]="'customers.searchPlaceholder' | translate">
     </mat-form-field>
   </div>
 

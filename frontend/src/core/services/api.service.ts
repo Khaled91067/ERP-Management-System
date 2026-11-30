@@ -75,7 +75,7 @@ export class ApiService {
     return this.http.put<TResponse>(`${this.url(resource)}/${id}`, body, { context });
   }
 
-  /** PATCH /resource/:id/action */
+  /** PATCH /resource/:id/action (or /resource/:id when action is empty) */
   patch<TBody, TResponse = TBody>(
     resource: string,
     id: string | number,
@@ -83,8 +83,9 @@ export class ApiService {
     body?: TBody,
     context?: HttpContext
   ): Observable<TResponse> {
+    const path = action ? `${this.url(resource)}/${id}/${action}` : `${this.url(resource)}/${id}`;
     return this.http.patch<TResponse>(
-      `${this.url(resource)}/${id}/${action}`,
+      path,
       body ?? {},
       { context }
     );

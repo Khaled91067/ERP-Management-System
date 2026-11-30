@@ -5,3 +5,7 @@ export interface PaginatedResult<T> {
   pageSize: number;
   totalPages: number;
 }
+
+export interface CreatedIdResponse {
+  id: number;
+}

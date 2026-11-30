@@ -12,6 +12,8 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { EmployeesService } from '../employees.service';
 import { DepartmentsService } from '@features/departments/departments.service';
 import { Department } from '@features/departments/models/department.model';
+import { AuthService } from '@core/auth/auth.service';
+import { PERMISSIONS } from '@core/auth/permissions';
 import { FormValidationService } from '@core/errors/form-validation.service';
 import { TranslationService } from '@core/i18n/translation.service';
 import { NotificationService } from '@core/services/notification.service';
@@ -21,7 +23,6 @@ import { parseDateSafe, toDateOnlyIsoString } from '@shared/pipes/localized-form
 
 @Component({
   selector: 'app-employee-form',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -41,6 +42,7 @@ export class EmployeeFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly employeesService = inject(EmployeesService);
   private readonly departmentsService = inject(DepartmentsService);
+  private readonly authService = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly formValidation = inject(FormValidationService);
   private readonly i18n = inject(TranslationService);
@@ -75,6 +77,9 @@ export class EmployeeFormComponent implements OnInit {
   }
 
   private loadDepartments(): void {
+    if (!this.authService.hasPermission(PERMISSIONS.Departments.Read)) {
+      return;
+    }
     this.departmentsService.getDepartments({ page: 1, pageSize: 100 }).subscribe({
       next: (res) => this.availableDepartments.set(res.items)
     });

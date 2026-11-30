@@ -2,17 +2,6 @@
   max-width: 900px;
 }
 
-.half-width {
-  width: 50%;
-  flex: initial;
-}
-
-@media (max-width: 600px) {
-  .half-width {
-    width: 100%;
-  }
-}
-
 .form-actions {
   margin-top: 32px;
 }

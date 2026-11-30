@@ -18,7 +18,23 @@ export interface Invoice {
   dueDate: string;
   status: string;
   totalAmount: number;
+  paidAt?: string | null;
   lines: InvoiceLine[];
+  rowVersion?: string | null;
+}
+
+export interface CreateInvoiceLineRequest {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  taxRate: number;
+}
+
+export interface CreateInvoiceRequest {
+  customerId: number;
+  dueDate: string;
+  orderId?: number | null;
+  lines: CreateInvoiceLineRequest[];
 }
 
 export interface GenerateInvoiceDto {

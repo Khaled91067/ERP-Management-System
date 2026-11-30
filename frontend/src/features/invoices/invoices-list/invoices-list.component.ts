@@ -15,6 +15,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { InvoicesService } from '../invoices.service';
 import { Invoice } from '../models/invoice.model';
+import { InvoiceDetailDialogComponent } from '../invoice-detail-dialog/invoice-detail-dialog.component';
 import { CustomersService } from '@features/customers/customers.service';
 import { Customer } from '@features/customers/models/customer.model';
 import { AuthService } from '@core/auth/auth.service';
@@ -29,7 +30,6 @@ import { LocaleCurrencyPipe, LocaleDatePipe, parseDateSafe } from '@shared/pipes
 
 @Component({
   selector: 'app-invoices-list',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatTableModule,
@@ -137,9 +137,16 @@ export class InvoicesListComponent implements OnInit {
   }
 
   isOverdue(invoice: Invoice): boolean {
-    if (invoice.status === 'Paid' || invoice.status === 'Cancelled') return false;
+    if (invoice.status !== 'Sent' && invoice.status !== 'Overdue') return false;
     const due = parseDateSafe(invoice.dueDate);
     return due ? due < new Date() : false;
+  }
+
+  viewInvoiceDetails(invoice: Invoice): void {
+    this.dialog.open(InvoiceDetailDialogComponent, {
+      data: { id: invoice.id },
+      maxWidth: '92vw'
+    });
   }
 
   sendInvoice(invoice: Invoice): void {

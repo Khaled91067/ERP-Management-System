@@ -13,6 +13,8 @@ import { CustomersService } from '@features/customers/customers.service';
 import { Customer } from '@features/customers/models/customer.model';
 import { ProductsService } from '@features/products/products.service';
 import { Product } from '@features/products/models/product.model';
+import { AuthService } from '@core/auth/auth.service';
+import { PERMISSIONS } from '@core/auth/permissions';
 import { FormValidationService } from '@core/errors/form-validation.service';
 import { TranslationService } from '@core/i18n/translation.service';
 import { NotificationService } from '@core/services/notification.service';
@@ -22,7 +24,6 @@ import { LocaleCurrencyPipe } from '@shared/pipes/localized-formatting.pipes';
 
 @Component({
   selector: 'app-order-form',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -43,6 +44,7 @@ export class OrderFormComponent implements OnInit {
   private readonly ordersService = inject(OrdersService);
   private readonly customersService = inject(CustomersService);
   private readonly productsService = inject(ProductsService);
+  private readonly authService = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly formValidation = inject(FormValidationService);
   private readonly i18n = inject(TranslationService);
@@ -69,13 +71,19 @@ export class OrderFormComponent implements OnInit {
   }
 
   private loadCustomers(): void {
-    this.customersService.getCustomers({ page: 1, pageSize: 1000 }).subscribe({
+    if (!this.authService.hasPermission(PERMISSIONS.Customers.Read)) {
+      return;
+    }
+    this.customersService.getCustomers({ page: 1, pageSize: 100 }).subscribe({
       next: (res) => this.availableCustomers.set(res.items)
     });
   }
 
   private loadProducts(): void {
-    this.productsService.getProducts({ page: 1, pageSize: 1000 }).subscribe({
+    if (!this.authService.hasPermission(PERMISSIONS.Products.Read)) {
+      return;
+    }
+    this.productsService.getProducts({ page: 1, pageSize: 100 }).subscribe({
       next: (res) => this.availableProducts.set(res.items)
     });
   }
@@ -140,17 +148,17 @@ export class OrderFormComponent implements OnInit {
 
     const requestData = {
       customerId: formValue.customerId as number,
-      paymentMethod: formValue.paymentMethod,
-      shippingAddress: formValue.shippingAddress,
-      lines: formValue.lines.map((line: any) => ({
-        productId: line.productId as number,
-        quantity: line.quantity as number,
-        unitPrice: line.unitPrice as number,
+      paymentMethod: formValue.paymentMethod ?? '',
+      shippingAddress: formValue.shippingAddress ?? '',
+      lines: this.lines.controls.map(control => ({
+        productId: Number(control.get('productId')?.value ?? 0),
+        quantity: Number(control.get('quantity')?.value ?? 0),
+        unitPrice: Number(control.get('unitPrice')?.value ?? 0),
         discountPercentage: 0
       }))
     };
 
-    this.ordersService.createOrder(requestData as any).subscribe({
+    this.ordersService.createOrder(requestData).subscribe({
       next: () => {
         this.notification.success(this.i18n.translate('orders.createdSuccess'));
         this.router.navigate(['/admin/orders']);

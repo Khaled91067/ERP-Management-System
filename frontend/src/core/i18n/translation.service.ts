@@ -119,9 +119,20 @@ export class TranslationService {
     const segments = path.split('.');
     let current: unknown = obj;
 
-    for (const segment of segments) {
-      if (current && typeof current === 'object' && Object.prototype.hasOwnProperty.call(current, segment)) {
-        current = (current as Record<string, unknown>)[segment];
+    for (let i = 0; i < segments.length; i++) {
+      if (!current || typeof current !== 'object') {
+        return undefined;
+      }
+
+      const record = current as Record<string, unknown>;
+      const remaining = segments.slice(i).join('.');
+      if (Object.prototype.hasOwnProperty.call(record, remaining)) {
+        return record[remaining];
+      }
+
+      const segment = segments[i];
+      if (Object.prototype.hasOwnProperty.call(record, segment)) {
+        current = record[segment];
       } else {
         return undefined;
       }

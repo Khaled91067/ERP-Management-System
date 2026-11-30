@@ -54,6 +54,7 @@
 
 .bulk-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 
   .action-btn {
@@ -63,11 +64,12 @@
 
 .permission-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 16px;
 }
 
 .module-card {
+  min-width: 0;
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: 8px;
   background: var(--surface-ground, #f8fafc);
@@ -121,10 +123,17 @@
     color: var(--text-secondary, #94a3b8);
     display: block;
     font-family: monospace;
+    overflow-wrap: anywhere;
   }
 }
 
 .form-actions {
   border-top: 1px solid var(--border-color, #e2e8f0);
   padding-top: 20px;
+}
+
+@media (max-width: 600px) {
+  .form-card {
+    padding: 16px 12px;
+  }
 }

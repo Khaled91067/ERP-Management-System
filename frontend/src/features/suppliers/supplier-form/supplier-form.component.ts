@@ -16,7 +16,6 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-supplier-form',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,

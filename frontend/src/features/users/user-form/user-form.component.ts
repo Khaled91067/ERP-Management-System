@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -11,6 +11,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { UsersService } from '../users.service';
 import { RolesService } from '@features/roles/roles.service';
 import { Role } from '@features/roles/models/role.model';
+import { AuthService } from '@core/auth/auth.service';
+import { PERMISSIONS } from '@core/auth/permissions';
 import { FormValidationService } from '@core/errors/form-validation.service';
 import { withErrorHandlingOptions } from '@core/http/http-context.tokens';
 import { TranslationService } from '@core/i18n/translation.service';
@@ -20,7 +22,6 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-user-form',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -38,6 +39,7 @@ export class UserFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly usersService = inject(UsersService);
   private readonly rolesService = inject(RolesService);
+  private readonly authService = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly formValidation = inject(FormValidationService);
   readonly i18n = inject(TranslationService);
@@ -75,21 +77,28 @@ export class UserFormComponent implements OnInit {
   }
 
   private loadRoles(): void {
+    if (!this.authService.hasPermission(PERMISSIONS.Roles.Read)) {
+      return;
+    }
     this.rolesService.getRoles({ page: 1, pageSize: 100 }).subscribe({
       next: (res) => this.availableRoles.set(res.items)
     });
   }
 
   private loadRolesAndUser(id: number): void {
+    const roles$ = this.authService.hasPermission(PERMISSIONS.Roles.Read)
+      ? this.rolesService.getRoles({ page: 1, pageSize: 100 })
+      : of({ items: [] as Role[], total: 0, page: 1, pageSize: 100, totalPages: 0 });
+
     forkJoin({
-      roles: this.rolesService.getRoles({ page: 1, pageSize: 100 }),
+      roles: roles$,
       user: this.usersService.getUser(id)
     }).subscribe({
       next: ({ roles, user }) => {
         this.availableRoles.set(roles.items);
 
         let roleId = user.roleId || null;
-        const roleName = user.roleName || user.role;
+        const roleName = user.roleName;
         if (!roleId && roleName) {
           const matchedRole = roles.items.find(r => r.name === roleName);
           if (matchedRole) {

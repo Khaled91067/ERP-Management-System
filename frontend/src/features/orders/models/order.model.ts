@@ -20,6 +20,21 @@ export interface Order {
   shippingAddress?: string;
   totalAmount: number;
   lines: OrderLine[];
+  rowVersion?: string | null;
+}
+
+export interface CreateOrderLineRequest {
+  productId: number;
+  quantity: number;
+  unitPrice: number;
+  discountPercentage: number;
+}
+
+export interface CreateOrderRequest {
+  customerId: number;
+  paymentMethod: string;
+  shippingAddress: string;
+  lines: CreateOrderLineRequest[];
 }
 
 export interface OrderPaginationParams extends PaginationParams {

@@ -15,6 +15,8 @@ import { SuppliersService } from '@features/suppliers/suppliers.service';
 import { Supplier } from '@features/suppliers/models/supplier.model';
 import { ProductsService } from '@features/products/products.service';
 import { Product } from '@features/products/models/product.model';
+import { AuthService } from '@core/auth/auth.service';
+import { PERMISSIONS } from '@core/auth/permissions';
 import { FormValidationService } from '@core/errors/form-validation.service';
 import { TranslationService } from '@core/i18n/translation.service';
 import { NotificationService } from '@core/services/notification.service';
@@ -24,7 +26,6 @@ import { LocaleCurrencyPipe, toDateOnlyIsoString } from '@shared/pipes/localized
 
 @Component({
   selector: 'app-purchase-order-form',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -47,6 +48,7 @@ export class PurchaseOrderFormComponent implements OnInit {
   private readonly posService = inject(PurchaseOrdersService);
   private readonly suppliersService = inject(SuppliersService);
   private readonly productsService = inject(ProductsService);
+  private readonly authService = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly formValidation = inject(FormValidationService);
   private readonly i18n = inject(TranslationService);
@@ -72,13 +74,19 @@ export class PurchaseOrderFormComponent implements OnInit {
   }
 
   private loadSuppliers(): void {
-    this.suppliersService.getSuppliers({ page: 1, pageSize: 1000 }).subscribe({
+    if (!this.authService.hasPermission(PERMISSIONS.Suppliers.Read)) {
+      return;
+    }
+    this.suppliersService.getSuppliers({ page: 1, pageSize: 100 }).subscribe({
       next: (res) => this.availableSuppliers.set(res.items)
     });
   }
 
   private loadProducts(): void {
-    this.productsService.getProducts({ page: 1, pageSize: 1000 }).subscribe({
+    if (!this.authService.hasPermission(PERMISSIONS.Products.Read)) {
+      return;
+    }
+    this.productsService.getProducts({ page: 1, pageSize: 100 }).subscribe({
       next: (res) => this.availableProducts.set(res.items)
     });
   }
@@ -132,14 +140,14 @@ export class PurchaseOrderFormComponent implements OnInit {
     const requestData = {
       supplierId: formValue.supplierId as number,
       expectedDelivery: toDateOnlyIsoString(formValue.expectedDeliveryDate),
-      lines: formValue.lines.map((line: any) => ({
-        productId: line.productId as number,
-        quantity: line.quantity as number,
-        unitCost: line.unitCost as number
+      lines: this.lines.controls.map(control => ({
+        productId: Number(control.get('productId')?.value ?? 0),
+        quantity: Number(control.get('quantity')?.value ?? 0),
+        unitCost: Number(control.get('unitCost')?.value ?? 0)
       }))
     };
 
-    this.posService.createPurchaseOrder(requestData as any).subscribe({
+    this.posService.createPurchaseOrder(requestData).subscribe({
       next: () => {
         this.notification.success(this.i18n.translate('purchaseOrders.createdSuccess'));
         this.router.navigate(['/admin/purchase-orders']);

@@ -1,0 +1,141 @@
+<div class="page-container">
+<app-page-header [title]="'webhooks.title' | translate">
+  <button mat-flat-button color="primary" type="button" (click)="openCreateDialog()">
+    <mat-icon>add</mat-icon>
+    {{ 'webhooks.addEndpoint' | translate }}
+  </button>
+</app-page-header>
+
+<p class="page-subtitle">{{ 'webhooks.subtitle' | translate }}</p>
+
+<div class="webhooks-card">
+  @if (isLoading()) {
+    <div class="state-box">
+      <mat-spinner diameter="36"></mat-spinner>
+      <span>{{ 'webhooks.loading' | translate }}</span>
+    </div>
+  } @else if (endpoints().length === 0) {
+    <div class="state-box">
+      <mat-icon class="empty-icon">webhook</mat-icon>
+      <h3>{{ 'webhooks.emptyTitle' | translate }}</h3>
+      <p>{{ 'webhooks.emptySubtitle' | translate }}</p>
+      <button mat-stroked-button color="primary" type="button" (click)="openCreateDialog()">
+        <mat-icon>add</mat-icon>
+        {{ 'webhooks.addEndpoint' | translate }}
+      </button>
+    </div>
+  } @else {
+    <div class="table-container">
+      <table mat-table [dataSource]="endpoints()" class="webhooks-table">
+        <ng-container matColumnDef="url">
+          <th mat-header-cell *matHeaderCellDef>{{ 'webhooks.url' | translate }}</th>
+          <td mat-cell *matCellDef="let endpoint">
+            <div class="url-cell">
+              <span class="url-text">{{ endpoint.url }}</span>
+              @if (endpoint.description) {
+                <span class="description-text">{{ endpoint.description }}</span>
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="events">
+          <th mat-header-cell *matHeaderCellDef>{{ 'webhooks.events' | translate }}</th>
+          <td mat-cell *matCellDef="let endpoint">
+            <div class="events-chips">
+              @for (ev of endpoint.eventTypes; track ev) {
+                <span class="event-chip">{{ ('webhooks.eventLabels.' + ev) | translate }}</span>
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>{{ 'common.status' | translate }}</th>
+          <td mat-cell *matCellDef="let endpoint">
+            <div class="status-cell">
+              <app-status-badge [status]="endpoint.isEnabled ? 'Active' : 'Inactive'" />
+              @if (!endpoint.isEnabled && endpoint.disabledReason) {
+                <mat-icon
+                  class="reason-icon"
+                  [matTooltip]="endpoint.disabledReason">
+                  info_outline
+                </mat-icon>
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="failures">
+          <th mat-header-cell *matHeaderCellDef>{{ 'webhooks.failures' | translate }}</th>
+          <td mat-cell *matCellDef="let endpoint">
+            <span [class.failures-warn]="endpoint.consecutiveFailures > 0">
+              {{ endpoint.consecutiveFailures }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | translate }}</th>
+          <td mat-cell *matCellDef="let endpoint">
+            <div class="actions-cell">
+              <button
+                mat-icon-button
+                type="button"
+                color="primary"
+                [disabled]="busyEndpointId() === endpoint.id || !endpoint.isEnabled"
+                [attr.aria-label]="'webhooks.test' | translate"
+                [matTooltip]="'webhooks.test' | translate"
+                (click)="sendTest(endpoint)">
+                <mat-icon>send</mat-icon>
+              </button>
+
+              <button
+                mat-icon-button
+                type="button"
+                [attr.aria-label]="'webhooks.deliveries' | translate"
+                [matTooltip]="'webhooks.deliveries' | translate"
+                (click)="openDeliveriesDialog(endpoint)">
+                <mat-icon>history</mat-icon>
+              </button>
+
+              <button
+                mat-icon-button
+                type="button"
+                [attr.aria-label]="'common.edit' | translate"
+                [matTooltip]="'common.edit' | translate"
+                (click)="openEditDialog(endpoint)">
+                <mat-icon>edit</mat-icon>
+              </button>
+
+              <button
+                mat-icon-button
+                type="button"
+                [disabled]="busyEndpointId() === endpoint.id"
+                [attr.aria-label]="'webhooks.rotateSecret' | translate"
+                [matTooltip]="'webhooks.rotateSecret' | translate"
+                (click)="confirmRotateSecret(endpoint)">
+                <mat-icon>key</mat-icon>
+              </button>
+
+              <button
+                mat-icon-button
+                type="button"
+                color="warn"
+                [disabled]="busyEndpointId() === endpoint.id"
+                [attr.aria-label]="'common.delete' | translate"
+                [matTooltip]="'common.delete' | translate"
+                (click)="confirmDelete(endpoint)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns;"></tr>
+      </table>
+    </div>
+  }
+</div>
+</div>

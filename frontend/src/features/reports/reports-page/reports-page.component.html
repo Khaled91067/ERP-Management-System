@@ -1,0 +1,359 @@
+<div class="page-container">
+  <app-page-header
+    [title]="'reports.title' | translate"
+    [breadcrumbs]="[{ label: 'Overview' }, { label: 'Reports' }]"
+  />
+
+  <mat-tab-group animationDuration="150ms" class="reports-tabs">
+    <!-- ==================== SALES TAB ==================== -->
+    <mat-tab [label]="'reports.tabs.sales' | translate">
+      <div class="tab-body">
+        <div class="report-toolbar">
+          <div class="filter-controls">
+            <mat-form-field appearance="outline" class="date-field" subscriptSizing="dynamic">
+              <mat-label>{{ 'reports.fromDate' | translate }}</mat-label>
+              <input matInput [matDatepicker]="salesFromPicker" [formControl]="salesFromControl">
+              <mat-datepicker-toggle matIconSuffix [for]="salesFromPicker"></mat-datepicker-toggle>
+              <mat-datepicker #salesFromPicker></mat-datepicker>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="date-field" subscriptSizing="dynamic">
+              <mat-label>{{ 'reports.toDate' | translate }}</mat-label>
+              <input matInput [matDatepicker]="salesToPicker" [formControl]="salesToControl">
+              <mat-datepicker-toggle matIconSuffix [for]="salesToPicker"></mat-datepicker-toggle>
+              <mat-datepicker #salesToPicker></mat-datepicker>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="select-field" subscriptSizing="dynamic">
+              <mat-label>{{ 'reports.groupBy' | translate }}</mat-label>
+              <mat-select [formControl]="salesGroupByControl">
+                <mat-option value="day">{{ 'reports.groupOptions.day' | translate }}</mat-option>
+                <mat-option value="week">{{ 'reports.groupOptions.week' | translate }}</mat-option>
+                <mat-option value="month">{{ 'reports.groupOptions.month' | translate }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <button mat-flat-button color="primary" (click)="exportCsv('sales')" [disabled]="exporting() === 'sales'">
+            <mat-icon>download</mat-icon>
+            <span>{{ 'reports.exportCsv' | translate }}</span>
+          </button>
+        </div>
+
+        @if (salesLoading() && !salesReport()) {
+          <div class="loading-box"><mat-spinner diameter="36"></mat-spinner></div>
+        } @else if (salesReport(); as report) {
+          <div class="kpi-strip">
+            <mat-card class="mini-kpi">
+              <span class="mini-label">{{ 'reports.totalRevenue' | translate }}</span>
+              <span class="mini-value">{{ report.totalRevenue | localCurrency }}</span>
+            </mat-card>
+            <mat-card class="mini-kpi">
+              <span class="mini-label">{{ 'reports.totalOrders' | translate }}</span>
+              <span class="mini-value">{{ report.totalOrders | localNumber }}</span>
+            </mat-card>
+            <mat-card class="mini-kpi">
+              <span class="mini-label">{{ 'reports.averageOrderValue' | translate }}</span>
+              <span class="mini-value">{{ report.averageOrderValue | localCurrency }}</span>
+            </mat-card>
+          </div>
+
+          <div class="report-grid">
+            <mat-card class="report-card">
+              <h3 class="section-title">{{ 'reports.revenueOverTime' | translate }}</h3>
+              <div class="table-wrap">
+                <table mat-table [dataSource]="report.series" class="full-width">
+                  <ng-container matColumnDef="periodLabel">
+                    <th mat-header-cell *matHeaderCellDef>{{ 'reports.period' | translate }}</th>
+                    <td mat-cell *matCellDef="let row" dir="ltr" class="mono">{{ row.periodLabel }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="orderCount">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'reports.orders' | translate }}</th>
+                    <td mat-cell *matCellDef="let row" class="text-right">{{ row.orderCount | localNumber }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="revenue">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'reports.revenue' | translate }}</th>
+                    <td mat-cell *matCellDef="let row" class="text-right strong">{{ row.revenue | localCurrency }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="bar">
+                    <th mat-header-cell *matHeaderCellDef class="bar-col"></th>
+                    <td mat-cell *matCellDef="let row" class="bar-col">
+                      <div class="bar-track">
+                        <div class="bar-fill" [style.width.%]="getBarPercent(row.revenue, maxSeriesRevenue())"></div>
+                      </div>
+                    </td>
+                  </ng-container>
+                  <tr mat-header-row *matHeaderRowDef="seriesColumns"></tr>
+                  <tr mat-row *matRowDef="let row; columns: seriesColumns;"></tr>
+                  <tr class="mat-row" *matNoDataRow>
+                    <td class="mat-cell empty-cell" colspan="4">{{ 'reports.noData' | translate }}</td>
+                  </tr>
+                </table>
+              </div>
+            </mat-card>
+
+            <mat-card class="report-card">
+              <h3 class="section-title">{{ 'reports.topProducts' | translate }}</h3>
+              <div class="table-wrap">
+                <table mat-table [dataSource]="report.topProducts" class="full-width">
+                  <ng-container matColumnDef="productName">
+                    <th mat-header-cell *matHeaderCellDef>{{ 'reports.product' | translate }}</th>
+                    <td mat-cell *matCellDef="let row">{{ row.productName }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="sku">
+                    <th mat-header-cell *matHeaderCellDef>{{ 'reports.sku' | translate }}</th>
+                    <td mat-cell *matCellDef="let row" dir="ltr" class="mono">{{ row.sku }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="quantitySold">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'reports.qtySold' | translate }}</th>
+                    <td mat-cell *matCellDef="let row" class="text-right">{{ row.quantitySold | localNumber }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="revenue">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'reports.revenue' | translate }}</th>
+                    <td mat-cell *matCellDef="let row" class="text-right strong">{{ row.revenue | localCurrency }}</td>
+                  </ng-container>
+                  <tr mat-header-row *matHeaderRowDef="topProductsColumns"></tr>
+                  <tr mat-row *matRowDef="let row; columns: topProductsColumns;"></tr>
+                  <tr class="mat-row" *matNoDataRow>
+                    <td class="mat-cell empty-cell" colspan="4">{{ 'reports.noData' | translate }}</td>
+                  </tr>
+                </table>
+              </div>
+            </mat-card>
+          </div>
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ==================== INVENTORY TAB ==================== -->
+    <mat-tab [label]="'reports.tabs.inventory' | translate">
+      <div class="tab-body">
+        <div class="report-toolbar">
+          <div class="filter-controls">
+            @if (authService.hasPermission(permissions.Categories.Read)) {
+              <mat-form-field appearance="outline" class="select-field" subscriptSizing="dynamic">
+                <mat-label>{{ 'products.category' | translate }}</mat-label>
+                <mat-select [formControl]="inventoryCategoryControl">
+                  <mat-option [value]="null">{{ 'common.allCategories' | translate }}</mat-option>
+                  @for (cat of categories(); track cat.id) {
+                    <mat-option [value]="cat.id">{{ cat.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+
+            <mat-slide-toggle [formControl]="lowStockOnlyControl" color="warn">
+              {{ 'reports.lowStockOnly' | translate }}
+            </mat-slide-toggle>
+          </div>
+
+          <button mat-flat-button color="primary" (click)="exportCsv('inventory')" [disabled]="exporting() === 'inventory'">
+            <mat-icon>download</mat-icon>
+            <span>{{ 'reports.exportCsv' | translate }}</span>
+          </button>
+        </div>
+
+        @if (inventoryLoading() && !inventoryReport()) {
+          <div class="loading-box"><mat-spinner diameter="36"></mat-spinner></div>
+        } @else if (inventoryReport(); as inv) {
+          <div class="kpi-strip">
+            <mat-card class="mini-kpi">
+              <span class="mini-label">{{ 'reports.totalSkus' | translate }}</span>
+              <span class="mini-value">{{ inv.totalSkus | localNumber }}</span>
+            </mat-card>
+            <mat-card class="mini-kpi">
+              <span class="mini-label">{{ 'reports.totalUnits' | translate }}</span>
+              <span class="mini-value">{{ inv.totalUnitsInStock | localNumber }}</span>
+            </mat-card>
+            <mat-card class="mini-kpi">
+              <span class="mini-label">{{ 'reports.totalCostValue' | translate }}</span>
+              <span class="mini-value">{{ inv.totalCostValue | localCurrency }}</span>
+            </mat-card>
+            <mat-card class="mini-kpi">
+              <span class="mini-label">{{ 'reports.totalRetailValue' | translate }}</span>
+              <span class="mini-value">{{ inv.totalRetailValue | localCurrency }}</span>
+            </mat-card>
+            <mat-card class="mini-kpi">
+              <span class="mini-label">{{ 'reports.lowStockCount' | translate }}</span>
+              <span class="mini-value warn-text">{{ inv.lowStockCount | localNumber }}</span>
+            </mat-card>
+          </div>
+
+          <mat-card class="report-card">
+            <div class="table-wrap">
+              <table mat-table [dataSource]="inv.items" class="full-width">
+                <ng-container matColumnDef="name">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'reports.product' | translate }}</th>
+                  <td mat-cell *matCellDef="let item">
+                    <div class="product-cell">
+                      <span class="strong">{{ item.name }}</span>
+                      <span class="sku-sub" dir="ltr">{{ item.sku }}</span>
+                    </div>
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="categoryName">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'products.category' | translate }}</th>
+                  <td mat-cell *matCellDef="let item">{{ item.categoryName }}</td>
+                </ng-container>
+                <ng-container matColumnDef="stockQuantity">
+                  <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'products.stock' | translate }}</th>
+                  <td mat-cell *matCellDef="let item" class="text-right strong">{{ item.stockQuantity | localNumber }}</td>
+                </ng-container>
+                <ng-container matColumnDef="reorderLevel">
+                  <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'dashboard.reorderAt' | translate }}</th>
+                  <td mat-cell *matCellDef="let item" class="text-right">{{ item.reorderLevel | localNumber }}</td>
+                </ng-container>
+                <ng-container matColumnDef="costPrice">
+                  <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'reports.costPrice' | translate }}</th>
+                  <td mat-cell *matCellDef="let item" class="text-right">{{ item.costPrice | localCurrency }}</td>
+                </ng-container>
+                <ng-container matColumnDef="unitPrice">
+                  <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'reports.unitPrice' | translate }}</th>
+                  <td mat-cell *matCellDef="let item" class="text-right">{{ item.unitPrice | localCurrency }}</td>
+                </ng-container>
+                <ng-container matColumnDef="totalCostValue">
+                  <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'reports.costValue' | translate }}</th>
+                  <td mat-cell *matCellDef="let item" class="text-right strong">{{ item.totalCostValue | localCurrency }}</td>
+                </ng-container>
+                <ng-container matColumnDef="potentialProfit">
+                  <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'reports.potentialProfit' | translate }}</th>
+                  <td mat-cell *matCellDef="let item" class="text-right">{{ item.potentialProfit | localCurrency }}</td>
+                </ng-container>
+                <ng-container matColumnDef="stockStatus">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'common.status' | translate }}</th>
+                  <td mat-cell *matCellDef="let item">
+                    <span [class]="getStockStatusClass(item.stockStatus)">
+                      {{ ('reports.stockStatuses.' + item.stockStatus) | translate }}
+                    </span>
+                  </td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="inventoryColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: inventoryColumns;"></tr>
+                <tr class="mat-row" *matNoDataRow>
+                  <td class="mat-cell empty-cell" colspan="9">{{ 'reports.noData' | translate }}</td>
+                </tr>
+              </table>
+            </div>
+          </mat-card>
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ==================== INVOICES & AGING TAB ==================== -->
+    <mat-tab [label]="'reports.tabs.invoices' | translate">
+      <div class="tab-body">
+        <div class="report-toolbar">
+          <div class="filter-controls">
+            <mat-form-field appearance="outline" class="date-field" subscriptSizing="dynamic">
+              <mat-label>{{ 'reports.fromDate' | translate }}</mat-label>
+              <input matInput [matDatepicker]="invFromPicker" [formControl]="invoicesFromControl">
+              <mat-datepicker-toggle matIconSuffix [for]="invFromPicker"></mat-datepicker-toggle>
+              <mat-datepicker #invFromPicker></mat-datepicker>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="date-field" subscriptSizing="dynamic">
+              <mat-label>{{ 'reports.toDate' | translate }}</mat-label>
+              <input matInput [matDatepicker]="invToPicker" [formControl]="invoicesToControl">
+              <mat-datepicker-toggle matIconSuffix [for]="invToPicker"></mat-datepicker-toggle>
+              <mat-datepicker #invToPicker></mat-datepicker>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="select-field" subscriptSizing="dynamic">
+              <mat-label>{{ 'common.status' | translate }}</mat-label>
+              <mat-select [formControl]="invoicesStatusControl">
+                <mat-option [value]="null">{{ 'common.allStatuses' | translate }}</mat-option>
+                @for (st of invoiceStatuses; track st) {
+                  <mat-option [value]="st">{{ ('status.' + st.toLowerCase()) | translate }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <button mat-flat-button color="primary" (click)="exportCsv('invoices')" [disabled]="exporting() === 'invoices'">
+            <mat-icon>download</mat-icon>
+            <span>{{ 'reports.exportCsv' | translate }}</span>
+          </button>
+        </div>
+
+        @if (invoicesLoading() && !invoicesReport()) {
+          <div class="loading-box"><mat-spinner diameter="36"></mat-spinner></div>
+        } @else if (invoicesReport(); as invRep) {
+          <div class="kpi-strip">
+            <mat-card class="mini-kpi">
+              <span class="mini-label">{{ 'reports.totalInvoiced' | translate }}</span>
+              <span class="mini-value">{{ invRep.totalInvoicedAmount | localCurrency }}</span>
+            </mat-card>
+            <mat-card class="mini-kpi">
+              <span class="mini-label">{{ 'reports.collectedRevenue' | translate }}</span>
+              <span class="mini-value ok-text">{{ invRep.totalPaidAmount | localCurrency }}</span>
+            </mat-card>
+            <mat-card class="mini-kpi">
+              <span class="mini-label">{{ 'reports.openReceivables' | translate }}</span>
+              <span class="mini-value warn-text">{{ invRep.totalUnpaidAmount | localCurrency }}</span>
+            </mat-card>
+            <mat-card class="mini-kpi">
+              <span class="mini-label">{{ 'reports.totalInvoices' | translate }}</span>
+              <span class="mini-value">{{ invRep.totalInvoiceCount | localNumber }}</span>
+            </mat-card>
+          </div>
+
+          <div class="report-grid">
+            <mat-card class="report-card">
+              <h3 class="section-title">{{ 'reports.invoicesByStatus' | translate }}</h3>
+              <div class="table-wrap">
+                <table mat-table [dataSource]="invRep.byStatus" class="full-width">
+                  <ng-container matColumnDef="status">
+                    <th mat-header-cell *matHeaderCellDef>{{ 'common.status' | translate }}</th>
+                    <td mat-cell *matCellDef="let row">
+                      <app-status-badge [status]="row.status"></app-status-badge>
+                    </td>
+                  </ng-container>
+                  <ng-container matColumnDef="count">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'reports.count' | translate }}</th>
+                    <td mat-cell *matCellDef="let row" class="text-right">{{ row.count | localNumber }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="totalAmount">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'reports.amount' | translate }}</th>
+                    <td mat-cell *matCellDef="let row" class="text-right strong">{{ row.totalAmount | localCurrency }}</td>
+                  </ng-container>
+                  <tr mat-header-row *matHeaderRowDef="invoiceStatusColumns"></tr>
+                  <tr mat-row *matRowDef="let row; columns: invoiceStatusColumns;"></tr>
+                </table>
+              </div>
+            </mat-card>
+
+            <mat-card class="report-card">
+              <h3 class="section-title">{{ 'reports.arAging' | translate }}</h3>
+              <div class="table-wrap">
+                <table mat-table [dataSource]="invRep.agingBuckets" class="full-width">
+                  <ng-container matColumnDef="bucket">
+                    <th mat-header-cell *matHeaderCellDef>{{ 'reports.agingBucket' | translate }}</th>
+                    <td mat-cell *matCellDef="let row">{{ ('reports.agingLabels.' + row.bucket) | translate }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="count">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'reports.count' | translate }}</th>
+                    <td mat-cell *matCellDef="let row" class="text-right">{{ row.count | localNumber }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="totalAmount">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">{{ 'reports.amount' | translate }}</th>
+                    <td mat-cell *matCellDef="let row" class="text-right strong">{{ row.totalAmount | localCurrency }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="bar">
+                    <th mat-header-cell *matHeaderCellDef class="bar-col"></th>
+                    <td mat-cell *matCellDef="let row" class="bar-col">
+                      <div class="bar-track">
+                        <div [class]="getAgingClass(row.bucket)" [style.width.%]="getBarPercent(row.totalAmount, maxAgingAmount())"></div>
+                      </div>
+                    </td>
+                  </ng-container>
+                  <tr mat-header-row *matHeaderRowDef="agingColumns"></tr>
+                  <tr mat-row *matRowDef="let row; columns: agingColumns;"></tr>
+                </table>
+              </div>
+            </mat-card>
+          </div>
+        }
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>

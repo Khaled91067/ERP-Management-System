@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/services/api.service';
 import { Observable } from 'rxjs';
-import { PaginatedResult } from '@core/models/api-response.model';
-import { GenerateInvoiceDto, Invoice, InvoicePaginationParams } from './models/invoice.model';
+import { CreatedIdResponse, PaginatedResult } from '@core/models/api-response.model';
+import { CreateInvoiceRequest, GenerateInvoiceDto, Invoice, InvoicePaginationParams } from './models/invoice.model';
 
 @Injectable({
   providedIn: 'root'
@@ -15,16 +15,20 @@ export class InvoicesService {
     return this.apiService.getAll<Invoice>(this.endpoint, params);
   }
 
-  createInvoice(data: Partial<Invoice>): Observable<number> {
-    return this.apiService.create<Partial<Invoice>, number>(this.endpoint, data);
+  getInvoice(id: number): Observable<Invoice> {
+    return this.apiService.getById<Invoice>(this.endpoint, id);
   }
 
-  generateFromOrder(data: GenerateInvoiceDto): Observable<number> {
-    return this.apiService.create<GenerateInvoiceDto, number>(`${this.endpoint}/generate`, data);
+  createInvoice(data: CreateInvoiceRequest): Observable<CreatedIdResponse> {
+    return this.apiService.create<CreateInvoiceRequest, CreatedIdResponse>(this.endpoint, data);
+  }
+
+  generateFromOrder(data: GenerateInvoiceDto): Observable<CreatedIdResponse> {
+    return this.apiService.create<GenerateInvoiceDto, CreatedIdResponse>(`${this.endpoint}/generate`, data);
   }
 
   sendInvoice(id: number): Observable<void> {
-    return this.apiService.update<void, void>(this.endpoint, `${id}/send`, undefined as any);
+    return this.apiService.update<Record<string, never>, void>(this.endpoint, `${id}/send`, {});
   }
 
   payInvoice(id: number): Observable<void> {

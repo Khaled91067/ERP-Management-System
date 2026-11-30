@@ -154,4 +154,21 @@ describe('TranslationService & Localization Architecture', () => {
     // Financial value must remain identical (not converted to another currency)
     expect(arCurrency).not.toBe('');
   });
+
+  it('resolves dotted keys inside nested translation objects (roles.permissionsMap.*) in en and ar', () => {
+    const service = TestBed.inject(TranslationService);
+
+    expect(service.translate('roles.permissionsMap.Customers.Read')).toBe('View Customers');
+    expect(service.translate('roles.permissionsMap.AuditLogs.Read')).toBe('View Audit Logs');
+    expect(service.translate('roles.permissionsMap.Reports.Read')).toBe('View Reports & Analytics');
+    expect(service.translateStatus('Processing')).toBe('Processing');
+
+    service.setLanguage('ar');
+    TestBed.tick();
+
+    expect(service.translate('roles.permissionsMap.Customers.Read')).toBe('عرض العملاء');
+    expect(service.translate('roles.permissionsMap.AuditLogs.Read')).toBe('عرض سجل التدقيق');
+    expect(service.translate('roles.permissionsMap.Reports.Read')).toBe('عرض التقارير والتحليلات');
+    expect(service.translateStatus('Processing')).toBe('قيد المعالجة');
+  });
 });

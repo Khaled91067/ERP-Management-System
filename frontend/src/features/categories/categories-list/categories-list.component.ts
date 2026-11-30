@@ -24,7 +24,6 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-categories-list',
-  standalone: true,
   imports: [
     RouterLink,
     ReactiveFormsModule,

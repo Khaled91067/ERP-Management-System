@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/services/api.service';
 import { Observable } from 'rxjs';
-import { PaginatedResult } from '@core/models/api-response.model';
+import { CreatedIdResponse, PaginatedResult } from '@core/models/api-response.model';
 import { PaginationParams } from '@core/models/pagination.model';
 import { Customer } from './models/customer.model';
 
@@ -20,8 +20,8 @@ export class CustomersService {
     return this.apiService.getById<Customer>(this.endpoint, id);
   }
 
-  createCustomer(data: Partial<Customer>): Observable<number> {
-    return this.apiService.create<Partial<Customer>, number>(this.endpoint, data);
+  createCustomer(data: Partial<Customer>): Observable<CreatedIdResponse> {
+    return this.apiService.create<Partial<Customer>, CreatedIdResponse>(this.endpoint, data);
   }
 
   updateCustomer(id: number, data: Partial<Customer>): Observable<void> {

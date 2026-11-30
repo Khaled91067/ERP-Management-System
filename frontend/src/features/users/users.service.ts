@@ -2,9 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { HttpContext } from '@angular/common/http';
 import { ApiService } from '@core/services/api.service';
 import { Observable } from 'rxjs';
-import { PaginatedResult } from '@core/models/api-response.model';
+import { CreatedIdResponse, PaginatedResult } from '@core/models/api-response.model';
 import { PaginationParams } from '@core/models/pagination.model';
-import { ChangeRoleDto, UserDto } from './models/user-management.model';
+import { ChangeRoleDto, CreateUserRequest, UserDto } from './models/user-management.model';
 
 @Injectable({
   providedIn: 'root'
@@ -21,8 +21,8 @@ export class UsersService {
     return this.apiService.getById<UserDto>(this.endpoint, id);
   }
 
-  createUser(data: any): Observable<{ id: number }> {
-    return this.apiService.create<any, { id: number }>(this.endpoint, data);
+  createUser(data: CreateUserRequest): Observable<CreatedIdResponse> {
+    return this.apiService.create<CreateUserRequest, CreatedIdResponse>(this.endpoint, data);
   }
 
   updateUser(id: number, data: Partial<UserDto>): Observable<void> {

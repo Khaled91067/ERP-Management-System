@@ -15,6 +15,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { ProductsService } from '../products.service';
 import { Product } from '../models/product.model';
+import { AdjustStockDialogComponent } from '../adjust-stock-dialog/adjust-stock-dialog.component';
 import { CategoriesService } from '@features/categories/categories.service';
 import { Category } from '@features/categories/models/category.model';
 import { AuthService } from '@core/auth/auth.service';
@@ -28,7 +29,6 @@ import { LocaleCurrencyPipe, LocaleNumberPipe } from '@shared/pipes/localized-fo
 
 @Component({
   selector: 'app-products-list',
-  standalone: true,
   imports: [
     RouterLink,
     ReactiveFormsModule,
@@ -126,6 +126,20 @@ export class ProductsListComponent implements OnInit {
 
   isLowStock(product: Product): boolean {
     return product.stockQuantity <= product.reorderLevel;
+  }
+
+  openAdjustStock(product: Product): void {
+    const dialogRef = this.dialog.open(AdjustStockDialogComponent, {
+      data: product,
+      width: '440px',
+      maxWidth: '95vw'
+    });
+
+    dialogRef.afterClosed().subscribe(adjusted => {
+      if (adjusted) {
+        this.loadProducts();
+      }
+    });
   }
 
   deleteProduct(product: Product): void {

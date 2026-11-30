@@ -9,8 +9,9 @@
 
   <div class="table-toolbar">
     <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-      <mat-icon matPrefix>search</mat-icon>
-      <input matInput [formControl]="searchControl" [placeholder]="'orders.searchPlaceholder' | translate">
+      <mat-icon matIconPrefix>search</mat-icon>
+      <input matInput [formControl]="searchControl" [placeholder]="'orders.searchPlaceholder' | translate"
+             [attr.aria-label]="'orders.searchPlaceholder' | translate">
     </mat-form-field>
 
     @if (authService.hasPermission(permissions.Customers.Read)) {
@@ -69,43 +70,45 @@
 
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef class="actions-column">{{ 'common.actions' | translate }}</th>
-        <td mat-cell *matCellDef="let order" class="actions-column">
-          @if (authService.hasAnyPermission([permissions.Invoices.Write, permissions.Orders.Write])) {
-            <button mat-icon-button [matMenuTriggerFor]="menu" [attr.aria-label]="'orders.orderOptions' | translate">
-              <mat-icon>more_vert</mat-icon>
+        <td mat-cell *matCellDef="let order" class="actions-column" (click)="$event.stopPropagation()">
+          <button mat-icon-button [matMenuTriggerFor]="menu" [attr.aria-label]="'orders.orderOptions' | translate">
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #menu="matMenu">
+            <button mat-menu-item (click)="viewOrderDetails(order)">
+              <mat-icon>visibility</mat-icon>
+              <span>{{ 'common.viewDetails' | translate }}</span>
             </button>
-            <mat-menu #menu="matMenu">
-              @if (authService.hasPermission(permissions.Invoices.Write)) {
-                <button mat-menu-item (click)="generateInvoice(order)" [disabled]="order.status === 'Cancelled'">
-                  <mat-icon>receipt</mat-icon>
-                  <span>{{ 'orders.generateInvoice' | translate }}</span>
-                </button>
-              }
-              @if (authService.hasPermission(permissions.Orders.Write)) {
-                <button mat-menu-item (click)="updateStatus(order, 'Shipped')" [disabled]="order.status !== 'Pending'">
-                  <mat-icon>local_shipping</mat-icon>
-                  <span>{{ 'orders.markAsShipped' | translate }}</span>
-                </button>
-                <button mat-menu-item (click)="updateStatus(order, 'Delivered')" [disabled]="order.status !== 'Shipped'">
-                  <mat-icon>done_all</mat-icon>
-                  <span>{{ 'orders.markAsDelivered' | translate }}</span>
-                </button>
-                <button mat-menu-item (click)="updateStatus(order, 'Cancelled')" [disabled]="order.status === 'Delivered' || order.status === 'Cancelled'">
-                  <mat-icon>cancel</mat-icon>
-                  <span>{{ 'orders.cancelOrder' | translate }}</span>
-                </button>
-                <button mat-menu-item (click)="deleteOrder(order)">
-                  <mat-icon color="warn">delete</mat-icon>
-                  <span>{{ 'common.delete' | translate }}</span>
-                </button>
-              }
-            </mat-menu>
-          }
+            @if (authService.hasPermission(permissions.Invoices.Write)) {
+              <button mat-menu-item (click)="generateInvoice(order)" [disabled]="order.status === 'Cancelled'">
+                <mat-icon>receipt</mat-icon>
+                <span>{{ 'orders.generateInvoice' | translate }}</span>
+              </button>
+            }
+            @if (authService.hasPermission(permissions.Orders.Write)) {
+              <button mat-menu-item (click)="updateStatus(order, 'Shipped')" [disabled]="order.status !== 'Pending'">
+                <mat-icon>local_shipping</mat-icon>
+                <span>{{ 'orders.markAsShipped' | translate }}</span>
+              </button>
+              <button mat-menu-item (click)="updateStatus(order, 'Delivered')" [disabled]="order.status !== 'Shipped'">
+                <mat-icon>done_all</mat-icon>
+                <span>{{ 'orders.markAsDelivered' | translate }}</span>
+              </button>
+              <button mat-menu-item (click)="updateStatus(order, 'Cancelled')" [disabled]="order.status === 'Delivered' || order.status === 'Cancelled'">
+                <mat-icon>cancel</mat-icon>
+                <span>{{ 'orders.cancelOrder' | translate }}</span>
+              </button>
+              <button mat-menu-item (click)="deleteOrder(order)">
+                <mat-icon color="warn">delete</mat-icon>
+                <span>{{ 'common.delete' | translate }}</span>
+              </button>
+            }
+          </mat-menu>
         </td>
       </ng-container>
 
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns;"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns;" class="clickable-row" (click)="viewOrderDetails(row)"></tr>
 
       <tr class="mat-row" *matNoDataRow>
         <td class="mat-cell empty-cell" [attr.colspan]="columns.length">

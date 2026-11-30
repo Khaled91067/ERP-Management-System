@@ -24,7 +24,6 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-departments-list',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatTableModule,

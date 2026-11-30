@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@core/services/api.service';
 import { Observable } from 'rxjs';
-import { PaginatedResult } from '@core/models/api-response.model';
+import { CreatedIdResponse, PaginatedResult } from '@core/models/api-response.model';
 import { PaginationParams } from '@core/models/pagination.model';
 import { Supplier } from './models/supplier.model';
 
@@ -20,8 +20,8 @@ export class SuppliersService {
     return this.apiService.getById<Supplier>(this.endpoint, id);
   }
 
-  createSupplier(data: Partial<Supplier>): Observable<number> {
-    return this.apiService.create<Partial<Supplier>, number>(this.endpoint, data);
+  createSupplier(data: Partial<Supplier>): Observable<CreatedIdResponse> {
+    return this.apiService.create<Partial<Supplier>, CreatedIdResponse>(this.endpoint, data);
   }
 
   updateSupplier(id: number, data: Partial<Supplier>): Observable<void> {

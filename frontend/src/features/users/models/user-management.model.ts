@@ -5,7 +5,14 @@ export interface UserDto {
   email: string;
   roleId: number;
   roleName: string;
-  role?: string;
+}
+
+export interface CreateUserRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password?: string;
+  roleId: number;
 }
 
 export interface ChangeRoleDto {

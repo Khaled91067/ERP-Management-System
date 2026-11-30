@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
@@ -24,7 +24,6 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-roles-list',
-  standalone: true,
   imports: [
     RouterLink,
     ReactiveFormsModule,
@@ -91,6 +90,29 @@ export class RolesListComponent implements OnInit {
     });
   }
 
+  readonly roleRows = computed(() => {
+    this.i18n.currentLang();
+    return this.roles().map(role => {
+      const parsed = this.getParsedPermissions(role);
+      const visiblePermissions = parsed.slice(0, this.maxVisiblePermissions).map(p => this.formatPermissionLabel(p));
+      const hiddenCount = Math.max(0, parsed.length - this.maxVisiblePermissions);
+      const hiddenTooltip = hiddenCount > 0
+        ? parsed.slice(this.maxVisiblePermissions).map(p => this.formatPermissionLabel(p)).join(', ')
+        : '';
+
+      return {
+        role,
+        id: role.id,
+        name: role.name,
+        isFullAccess: this.isFullAccess(role, parsed),
+        hasNoPermissions: parsed.length === 0,
+        visiblePermissions,
+        hiddenCount,
+        hiddenTooltip
+      };
+    });
+  });
+
   getParsedPermissions(role: Role): string[] {
     if (!role.permissions) return [];
     try {
@@ -105,11 +127,15 @@ export class RolesListComponent implements OnInit {
     }
   }
 
-  isFullAccess(role: Role): boolean {
+  isFullAccess(role: Role, parsedPermissions?: string[]): boolean {
     if (role.name?.trim().toLowerCase() === 'administrator') {
       return true;
     }
-    return this.getParsedPermissions(role).length >= 25;
+    const totalPermissionsCount = Object.values(this.permissions).reduce(
+      (sum, group) => sum + Object.keys(group).length,
+      0
+    );
+    return (parsedPermissions ?? this.getParsedPermissions(role)).length >= totalPermissionsCount;
   }
 
   formatPermissionLabel(permission: string): string {
@@ -123,23 +149,6 @@ export class RolesListComponent implements OnInit {
       .split('.')
       .map(part => part.replace(/([a-z])([A-Z])/g, '$1 $2'))
       .join(' ');
-  }
-
-  getVisiblePermissions(role: Role): string[] {
-    const perms = this.getParsedPermissions(role);
-    return perms.slice(0, this.maxVisiblePermissions).map(p => this.formatPermissionLabel(p));
-  }
-
-  getHiddenPermissionsCount(role: Role): number {
-    const perms = this.getParsedPermissions(role);
-    return Math.max(0, perms.length - this.maxVisiblePermissions);
-  }
-
-  getHiddenPermissionsTooltip(role: Role): string {
-    const perms = this.getParsedPermissions(role);
-    if (perms.length <= this.maxVisiblePermissions) return '';
-    const hidden = perms.slice(this.maxVisiblePermissions).map(p => this.formatPermissionLabel(p));
-    return hidden.join(', ');
   }
 
   onPageChange(event: PageEvent): void {
@@ -157,9 +166,9 @@ export class RolesListComponent implements OnInit {
       }
     });
 
-    dialogRef.afterClosed().subscribe(confirmed => {
+    dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(confirmed => {
       if (confirmed) {
-        this.rolesService.deleteRole(role.id).subscribe({
+        this.rolesService.deleteRole(role.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
           next: () => {
             this.notification.success(this.i18n.translate('roles.deletedSuccess'));
             this.loadRoles();

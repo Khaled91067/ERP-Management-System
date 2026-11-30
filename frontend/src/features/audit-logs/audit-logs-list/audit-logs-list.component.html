@@ -1,0 +1,145 @@
+<div class="page-container">
+  <app-page-header
+    [title]="'auditLogs.title' | translate"
+    [breadcrumbs]="[{ label: 'Settings' }, { label: 'Audit Logs' }]"
+  />
+
+  <div class="audit-filters">
+    <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
+      <mat-label>{{ 'auditLogs.entityType' | translate }}</mat-label>
+      <mat-select [formControl]="entityTypeControl">
+        <mat-option [value]="null">{{ 'auditLogs.allEntityTypes' | translate }}</mat-option>
+        @for (type of entityTypes; track type) {
+          <mat-option [value]="type">{{ type }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
+      <mat-label>{{ 'auditLogs.action' | translate }}</mat-label>
+      <mat-select [formControl]="actionControl">
+        <mat-option [value]="null">{{ 'auditLogs.allActions' | translate }}</mat-option>
+        @for (act of actions; track act) {
+          <mat-option [value]="act">{{ ('auditLogs.actions.' + act) | translate }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+      <mat-icon matIconPrefix>person_search</mat-icon>
+      <input matInput [formControl]="actorControl" [placeholder]="'auditLogs.actorPlaceholder' | translate"
+             [attr.aria-label]="'auditLogs.actorPlaceholder' | translate">
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="id-field" subscriptSizing="dynamic">
+      <mat-icon matIconPrefix>tag</mat-icon>
+      <input matInput [formControl]="entityIdControl" [placeholder]="'auditLogs.entityIdPlaceholder' | translate"
+             [attr.aria-label]="'auditLogs.entityIdPlaceholder' | translate">
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="date-field" subscriptSizing="dynamic">
+      <mat-label>{{ 'auditLogs.fromDate' | translate }}</mat-label>
+      <input matInput [matDatepicker]="fromPicker" [formControl]="fromDateControl">
+      <mat-datepicker-toggle matIconSuffix [for]="fromPicker"></mat-datepicker-toggle>
+      <mat-datepicker #fromPicker></mat-datepicker>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="date-field" subscriptSizing="dynamic">
+      <mat-label>{{ 'auditLogs.toDate' | translate }}</mat-label>
+      <input matInput [matDatepicker]="toPicker" [formControl]="toDateControl">
+      <mat-datepicker-toggle matIconSuffix [for]="toPicker"></mat-datepicker-toggle>
+      <mat-datepicker #toPicker></mat-datepicker>
+    </mat-form-field>
+
+    @if (hasActiveFilters()) {
+      <button mat-stroked-button class="clear-btn" (click)="clearFilters()">
+        <mat-icon>filter_alt_off</mat-icon>
+        {{ 'auditLogs.clearFilters' | translate }}
+      </button>
+    }
+  </div>
+
+  <div class="table-container mat-elevation-z0">
+    <table mat-table [dataSource]="logs()" class="full-width">
+
+      <ng-container matColumnDef="occurredAt">
+        <th mat-header-cell *matHeaderCellDef>{{ 'auditLogs.timestamp' | translate }}</th>
+        <td mat-cell *matCellDef="let log" class="timestamp-cell">
+          {{ log.occurredAt | localDate:'medium' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="actorName">
+        <th mat-header-cell *matHeaderCellDef>{{ 'auditLogs.actor' | translate }}</th>
+        <td mat-cell *matCellDef="let log">
+          <div class="actor-cell">
+            <span class="actor-name" dir="ltr">{{ log.actorName }}</span>
+            @if (log.actorId) {
+              <span class="actor-id" dir="ltr">#{{ log.actorId }}</span>
+            }
+          </div>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="action">
+        <th mat-header-cell *matHeaderCellDef>{{ 'auditLogs.action' | translate }}</th>
+        <td mat-cell *matCellDef="let log">
+          <span [class]="getActionClass(log.action)">
+            {{ ('auditLogs.actions.' + log.action) | translate }}
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="entityType">
+        <th mat-header-cell *matHeaderCellDef>{{ 'auditLogs.entityType' | translate }}</th>
+        <td mat-cell *matCellDef="let log">
+          <span class="entity-pill" dir="ltr">{{ log.entityType }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="entityId">
+        <th mat-header-cell *matHeaderCellDef>{{ 'auditLogs.entityId' | translate }}</th>
+        <td mat-cell *matCellDef="let log" class="mono-cell" dir="ltr">#{{ log.entityId }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef class="actions-column">{{ 'common.actions' | translate }}</th>
+        <td mat-cell *matCellDef="let log" class="actions-column">
+          <button mat-stroked-button color="primary" class="view-btn" (click)="$event.stopPropagation(); openDetails(log)">
+            <mat-icon>difference</mat-icon>
+            {{ 'auditLogs.viewChanges' | translate }}
+          </button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns;" class="clickable-row" (click)="openDetails(row)"></tr>
+
+      <tr class="mat-row" *matNoDataRow>
+        <td class="mat-cell empty-cell" [attr.colspan]="columns.length">
+          @if (isLoading()) {
+            <div class="table-empty-state">
+              <mat-icon>sync</mat-icon>
+              <span class="empty-title">{{ 'auditLogs.loading' | translate }}</span>
+            </div>
+          } @else {
+            <div class="table-empty-state">
+              <mat-icon>history</mat-icon>
+              <span class="empty-title">{{ 'auditLogs.emptyTitle' | translate }}</span>
+              <span class="empty-subtitle">{{ 'common.tryAdjustingFilters' | translate }}</span>
+            </div>
+          }
+        </td>
+      </tr>
+    </table>
+
+    <mat-paginator
+      [length]="totalItems()"
+      [pageSize]="pageSize()"
+      [pageIndex]="pageIndex()"
+      [pageSizeOptions]="[10, 20, 50, 100]"
+      (page)="onPageChange($event)"
+      showFirstLastButtons>
+    </mat-paginator>
+  </div>
+</div>

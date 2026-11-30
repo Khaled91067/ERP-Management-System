@@ -28,7 +28,6 @@ import { LocaleCurrencyPipe, LocaleDatePipe } from '@shared/pipes/localized-form
 
 @Component({
   selector: 'app-employees-list',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     RouterLink,

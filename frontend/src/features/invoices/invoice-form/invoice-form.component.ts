@@ -13,6 +13,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { InvoicesService } from '../invoices.service';
 import { CustomersService } from '@features/customers/customers.service';
 import { Customer } from '@features/customers/models/customer.model';
+import { AuthService } from '@core/auth/auth.service';
+import { PERMISSIONS } from '@core/auth/permissions';
 import { FormValidationService } from '@core/errors/form-validation.service';
 import { TranslationService } from '@core/i18n/translation.service';
 import { NotificationService } from '@core/services/notification.service';
@@ -22,7 +24,6 @@ import { LocaleCurrencyPipe, toDateOnlyIsoString } from '@shared/pipes/localized
 
 @Component({
   selector: 'app-invoice-form',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -44,6 +45,7 @@ export class InvoiceFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly invoicesService = inject(InvoicesService);
   private readonly customersService = inject(CustomersService);
+  private readonly authService = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly formValidation = inject(FormValidationService);
   private readonly i18n = inject(TranslationService);
@@ -67,7 +69,10 @@ export class InvoiceFormComponent implements OnInit {
   }
 
   private loadCustomers(): void {
-    this.customersService.getCustomers({ page: 1, pageSize: 1000 }).subscribe({
+    if (!this.authService.hasPermission(PERMISSIONS.Customers.Read)) {
+      return;
+    }
+    this.customersService.getCustomers({ page: 1, pageSize: 100 }).subscribe({
       next: (res) => this.availableCustomers.set(res.items)
     });
   }
@@ -117,15 +122,15 @@ export class InvoiceFormComponent implements OnInit {
     const requestData = {
       customerId: formValue.customerId as number,
       dueDate,
-      lines: formValue.lines.map((line: any) => ({
-        description: line.description as string,
-        quantity: line.quantity as number,
-        unitPrice: line.unitPrice as number,
-        taxRate: line.taxRate as number
+      lines: this.lines.controls.map(control => ({
+        description: String(control.get('description')?.value ?? ''),
+        quantity: Number(control.get('quantity')?.value ?? 0),
+        unitPrice: Number(control.get('unitPrice')?.value ?? 0),
+        taxRate: Number(control.get('taxRate')?.value ?? 0)
       }))
     };
 
-    this.invoicesService.createInvoice(requestData as any).subscribe({
+    this.invoicesService.createInvoice(requestData).subscribe({
       next: () => {
         this.notification.success(this.i18n.translate('invoices.createdSuccess'));
         this.router.navigate(['/admin/invoices']);

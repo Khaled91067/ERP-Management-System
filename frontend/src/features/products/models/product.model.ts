@@ -11,6 +11,7 @@ export interface Product {
   reorderLevel: number;
   categoryId: number;
   categoryName: string;
+  rowVersion?: string | null;
 }
 
 export interface ProductPaginationParams extends PaginationParams {

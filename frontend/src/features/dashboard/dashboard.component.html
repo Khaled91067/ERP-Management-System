@@ -1,6 +1,12 @@
 <div class="dashboard-container">
   <div class="page-header">
     <h1 class="page-title">{{ 'dashboard.title' | translate }}</h1>
+    @if (authService.hasPermission(permissions.Reports.Read)) {
+      <a mat-stroked-button color="primary" [routerLink]="'/admin/reports'">
+        <mat-icon>assessment</mat-icon>
+        <span>{{ 'reports.openReports' | translate }}</span>
+      </a>
+    }
   </div>
 
   @if (isLoading() && !data()) {
@@ -19,155 +25,237 @@
       </button>
     </div>
   } @else if (data()) {
-    <!-- KPI Cards -->
-    <div class="kpi-grid">
-      <mat-card class="kpi-card">
-        <mat-card-content class="kpi-content">
-          <div class="kpi-details">
-            <span class="kpi-label">{{ 'dashboard.totalRevenue' | translate }}</span>
-            <span class="kpi-value">{{ data()!.metrics.totalRevenue | localCurrency }}</span>
-          </div>
-          <div class="kpi-icon-wrapper kpi-revenue">
-            <mat-icon>payments</mat-icon>
+    @if (!hasAnyMetrics()) {
+      <mat-card class="welcome-card">
+        <mat-card-content class="welcome-content">
+          <mat-icon class="welcome-icon">dashboard</mat-icon>
+          <div>
+            <h2>{{ 'dashboard.welcomeTitle' | translate }}</h2>
+            <p>{{ 'dashboard.welcomeSubtitle' | translate }}</p>
           </div>
         </mat-card-content>
       </mat-card>
+    } @else {
+      <!-- Dynamic Permission-Aware KPI Cards -->
+      <div class="kpi-grid">
+        @if (data()!.sales; as sales) {
+          <mat-card class="kpi-card" [class.interactive]="authService.hasPermission(permissions.Orders.Read)" [routerLink]="authService.hasPermission(permissions.Orders.Read) ? '/admin/orders' : null" [matTooltip]="authService.hasPermission(permissions.Orders.Read) ? ('dashboard.viewAllOrders' | translate) : ''">
+            <mat-card-content class="kpi-content">
+              <div class="kpi-details">
+                <span class="kpi-label">{{ 'dashboard.totalRevenue' | translate }}</span>
+                <span class="kpi-value">{{ sales.totalRevenue | localCurrency }}</span>
+                <span class="kpi-sub">{{ 'dashboard.thisMonth' | translate }}: {{ sales.revenueThisMonth | localCurrency }}</span>
+              </div>
+              <div class="kpi-icon-wrapper kpi-revenue">
+                <mat-icon>payments</mat-icon>
+              </div>
+            </mat-card-content>
+          </mat-card>
 
-      <mat-card class="kpi-card interactive" [routerLink]="'/admin/orders'" [matTooltip]="'dashboard.viewAllOrders' | translate">
-        <mat-card-content class="kpi-content">
-          <div class="kpi-details">
-            <span class="kpi-label">{{ 'dashboard.totalOrders' | translate }}</span>
-            <span class="kpi-value">{{ data()!.metrics.totalOrders | localNumber }}</span>
-          </div>
-          <div class="kpi-icon-wrapper kpi-orders">
-            <mat-icon>shopping_cart</mat-icon>
-          </div>
-        </mat-card-content>
-      </mat-card>
+          <mat-card class="kpi-card" [class.interactive]="authService.hasPermission(permissions.Orders.Read)" [routerLink]="authService.hasPermission(permissions.Orders.Read) ? '/admin/orders' : null" [matTooltip]="authService.hasPermission(permissions.Orders.Read) ? ('dashboard.viewAllOrders' | translate) : ''">
+            <mat-card-content class="kpi-content">
+              <div class="kpi-details">
+                <span class="kpi-label">{{ 'dashboard.totalOrders' | translate }}</span>
+                <span class="kpi-value">{{ sales.totalOrders | localNumber }}</span>
+                <span class="kpi-sub">{{ 'dashboard.pendingOrders' | translate }}: {{ sales.pendingOrders | localNumber }}</span>
+              </div>
+              <div class="kpi-icon-wrapper kpi-orders">
+                <mat-icon>shopping_cart</mat-icon>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        }
 
-      <mat-card class="kpi-card interactive" [routerLink]="'/admin/products'" [matTooltip]="'dashboard.viewAllProducts' | translate">
-        <mat-card-content class="kpi-content">
-          <div class="kpi-details">
-            <span class="kpi-label">{{ 'dashboard.totalProducts' | translate }}</span>
-            <span class="kpi-value">{{ data()!.metrics.totalProducts | localNumber }}</span>
-          </div>
-          <div class="kpi-icon-wrapper kpi-products">
-            <mat-icon>inventory_2</mat-icon>
-          </div>
-        </mat-card-content>
-      </mat-card>
+        @if (data()!.finance; as finance) {
+          <mat-card class="kpi-card" [class.interactive]="authService.hasPermission(permissions.Invoices.Read)" [routerLink]="authService.hasPermission(permissions.Invoices.Read) ? '/admin/invoices' : null">
+            <mat-card-content class="kpi-content">
+              <div class="kpi-details">
+                <span class="kpi-label">{{ 'dashboard.openReceivables' | translate }}</span>
+                <span class="kpi-value">{{ finance.openReceivables | localCurrency }}</span>
+                <span class="kpi-sub" [class.kpi-sub-warn]="finance.overdueInvoicesCount > 0">
+                  {{ 'dashboard.overdueInvoices' | translate }}: {{ finance.overdueInvoicesCount | localNumber }} ({{ finance.overdueInvoicesAmount | localCurrency }})
+                </span>
+              </div>
+              <div class="kpi-icon-wrapper kpi-finance">
+                <mat-icon>request_quote</mat-icon>
+              </div>
+            </mat-card-content>
+          </mat-card>
 
-      <mat-card class="kpi-card interactive" [routerLink]="'/admin/customers'" [matTooltip]="'dashboard.viewAllCustomers' | translate">
-        <mat-card-content class="kpi-content">
-          <div class="kpi-details">
-            <span class="kpi-label">{{ 'dashboard.totalCustomers' | translate }}</span>
-            <span class="kpi-value">{{ data()!.metrics.totalCustomers | localNumber }}</span>
-          </div>
-          <div class="kpi-icon-wrapper kpi-customers">
-            <mat-icon>people</mat-icon>
-          </div>
-        </mat-card-content>
-      </mat-card>
-    </div>
+          <mat-card class="kpi-card" [class.interactive]="authService.hasPermission(permissions.Invoices.Read)" [routerLink]="authService.hasPermission(permissions.Invoices.Read) ? '/admin/invoices' : null">
+            <mat-card-content class="kpi-content">
+              <div class="kpi-details">
+                <span class="kpi-label">{{ 'dashboard.collectedRevenue' | translate }}</span>
+                <span class="kpi-value">{{ finance.collectedRevenue | localCurrency }}</span>
+              </div>
+              <div class="kpi-icon-wrapper kpi-collected">
+                <mat-icon>account_balance_wallet</mat-icon>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        }
 
-    <!-- Data Tables -->
-    <div class="tables-grid">
-      <!-- Recent Orders -->
-      <mat-card class="table-card">
-        <div class="table-card-header">
-          <span class="table-title">{{ 'dashboard.recentOrders' | translate }}</span>
-          <a [routerLink]="'/admin/orders'" class="view-all-link">
-            <span>{{ 'common.viewAll' | translate }}</span>
-            <mat-icon class="rtl-flip">arrow_forward</mat-icon>
-          </a>
+        @if (data()!.inventory; as inventory) {
+          <mat-card class="kpi-card" [class.interactive]="authService.hasPermission(permissions.Products.Read)" [routerLink]="authService.hasPermission(permissions.Products.Read) ? '/admin/products' : null" [matTooltip]="authService.hasPermission(permissions.Products.Read) ? ('dashboard.viewAllProducts' | translate) : ''">
+            <mat-card-content class="kpi-content">
+              <div class="kpi-details">
+                <span class="kpi-label">{{ 'dashboard.inventoryValue' | translate }}</span>
+                <span class="kpi-value">{{ inventory.totalInventoryCostValue | localCurrency }}</span>
+                <span class="kpi-sub">{{ 'dashboard.activeProducts' | translate }}: {{ inventory.totalActiveProducts | localNumber }}</span>
+              </div>
+              <div class="kpi-icon-wrapper kpi-products">
+                <mat-icon>inventory_2</mat-icon>
+              </div>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="kpi-card" [class.interactive]="authService.hasPermission(permissions.Products.Read)" [routerLink]="authService.hasPermission(permissions.Products.Read) ? '/admin/products' : null">
+            <mat-card-content class="kpi-content">
+              <div class="kpi-details">
+                <span class="kpi-label">{{ 'dashboard.lowStockItems' | translate }}</span>
+                <span class="kpi-value">{{ inventory.lowStockCount | localNumber }}</span>
+                <span class="kpi-sub" [class.kpi-sub-warn]="inventory.outOfStockCount > 0">
+                  {{ 'dashboard.outOfStock' | translate }}: {{ inventory.outOfStockCount | localNumber }}
+                </span>
+              </div>
+              <div class="kpi-icon-wrapper kpi-alert">
+                <mat-icon>warning_amber</mat-icon>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        }
+
+        @if (data()!.purchasing; as purchasing) {
+          <mat-card class="kpi-card" [class.interactive]="authService.hasPermission(permissions.PurchaseOrders.Read)" [routerLink]="authService.hasPermission(permissions.PurchaseOrders.Read) ? '/admin/purchase-orders' : null">
+            <mat-card-content class="kpi-content">
+              <div class="kpi-details">
+                <span class="kpi-label">{{ 'dashboard.posAwaitingApproval' | translate }}</span>
+                <span class="kpi-value">{{ purchasing.awaitingApprovalCount | localNumber }}</span>
+                <span class="kpi-sub">{{ 'dashboard.posAwaitingReceipt' | translate }}: {{ purchasing.awaitingReceiptCount | localNumber }}</span>
+              </div>
+              <div class="kpi-icon-wrapper kpi-purchasing">
+                <mat-icon>local_shipping</mat-icon>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+
+      <!-- Operational Tables -->
+      @if (data()!.sales || data()!.inventory) {
+        <div class="tables-grid" [class.single-column]="!(data()!.sales && data()!.inventory)">
+          @if (data()!.sales; as sales) {
+            <mat-card class="table-card">
+              <div class="table-card-header">
+                <span class="table-title">{{ 'dashboard.recentOrders' | translate }}</span>
+                @if (authService.hasPermission(permissions.Orders.Read)) {
+                  <a [routerLink]="'/admin/orders'" class="view-all-link">
+                    <span>{{ 'common.viewAll' | translate }}</span>
+                    <mat-icon class="rtl-flip">arrow_forward</mat-icon>
+                  </a>
+                }
+              </div>
+              <mat-card-content>
+                <div class="table-container mat-elevation-z0">
+                  <table mat-table [dataSource]="sales.recentOrders" class="full-width">
+                    <ng-container matColumnDef="id">
+                      <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.orderNumber' | translate }}</th>
+                      <td mat-cell *matCellDef="let order">
+                        @if (authService.hasPermission(permissions.Orders.Read)) {
+                          <a [routerLink]="['/admin/orders']" class="row-link" dir="ltr">ORD-{{ order.id }}</a>
+                        } @else {
+                          <span dir="ltr">ORD-{{ order.id }}</span>
+                        }
+                      </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="customerName">
+                      <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.customer' | translate }}</th>
+                      <td mat-cell *matCellDef="let order">{{ order.customerName }}</td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="orderDate">
+                      <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.date' | translate }}</th>
+                      <td mat-cell *matCellDef="let order">{{ order.orderDate | localDate:'shortDate' }}</td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="status">
+                      <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.status' | translate }}</th>
+                      <td mat-cell *matCellDef="let order">
+                        <app-status-badge [status]="order.status"></app-status-badge>
+                      </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="totalAmount">
+                      <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.total' | translate }}</th>
+                      <td mat-cell *matCellDef="let order" class="amount-cell">{{ order.totalAmount | localCurrency }}</td>
+                    </ng-container>
+
+                    <tr mat-header-row *matHeaderRowDef="recentOrdersColumns"></tr>
+                    <tr mat-row *matRowDef="let row; columns: recentOrdersColumns;"></tr>
+
+                    <tr class="mat-row" *matNoDataRow>
+                      <td class="mat-cell empty-cell" colspan="5">{{ 'dashboard.noRecentOrders' | translate }}</td>
+                    </tr>
+                  </table>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          }
+
+          @if (data()!.inventory; as inventory) {
+            <mat-card class="table-card">
+              <div class="table-card-header">
+                <span class="table-title">{{ 'dashboard.lowStockAlerts' | translate }}</span>
+                @if (authService.hasPermission(permissions.Products.Read)) {
+                  <a [routerLink]="'/admin/products'" class="view-all-link">
+                    <span>{{ 'common.viewAll' | translate }}</span>
+                    <mat-icon class="rtl-flip">arrow_forward</mat-icon>
+                  </a>
+                }
+              </div>
+              <mat-card-content>
+                <div class="table-container mat-elevation-z0">
+                  <table mat-table [dataSource]="inventory.lowStockProducts" class="full-width">
+                    <ng-container matColumnDef="name">
+                      <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.product' | translate }}</th>
+                      <td mat-cell *matCellDef="let product">
+                        <div class="product-info">
+                          @if (authService.hasPermission(permissions.Products.Read)) {
+                            <a [routerLink]="['/admin/products']" class="product-name row-link">{{ product.name }}</a>
+                          } @else {
+                            <span class="product-name">{{ product.name }}</span>
+                          }
+                          <span class="product-sku" dir="ltr">{{ product.sku }}</span>
+                        </div>
+                      </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="stock">
+                      <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.stock' | translate }}</th>
+                      <td mat-cell *matCellDef="let product" class="stock-critical">
+                        {{ product.stockQuantity | localNumber }}
+                      </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="reorderLevel">
+                      <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.reorderAt' | translate }}</th>
+                      <td mat-cell *matCellDef="let product">{{ product.reorderLevel | localNumber }}</td>
+                    </ng-container>
+
+                    <tr mat-header-row *matHeaderRowDef="lowStockColumns"></tr>
+                    <tr mat-row *matRowDef="let row; columns: lowStockColumns;"></tr>
+
+                    <tr class="mat-row" *matNoDataRow>
+                      <td class="mat-cell empty-cell" colspan="3">{{ 'dashboard.noLowStock' | translate }}</td>
+                    </tr>
+                  </table>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          }
         </div>
-        <mat-card-content>
-          <div class="table-container mat-elevation-z0">
-            <table mat-table [dataSource]="data()!.recentOrders" class="full-width">
-              <ng-container matColumnDef="id">
-                <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.orderNumber' | translate }}</th>
-                <td mat-cell *matCellDef="let order">
-                  <a [routerLink]="['/admin/orders']" class="row-link">ORD-{{ order.id }}</a>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="customerName">
-                <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.customer' | translate }}</th>
-                <td mat-cell *matCellDef="let order">{{ order.customerName }}</td>
-              </ng-container>
-
-              <ng-container matColumnDef="orderDate">
-                <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.date' | translate }}</th>
-                <td mat-cell *matCellDef="let order">{{ order.orderDate | localDate:'shortDate' }}</td>
-              </ng-container>
-
-              <ng-container matColumnDef="status">
-                <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.status' | translate }}</th>
-                <td mat-cell *matCellDef="let order">
-                  <app-status-badge [status]="order.status"></app-status-badge>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="totalAmount">
-                <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.total' | translate }}</th>
-                <td mat-cell *matCellDef="let order" class="amount-cell">{{ order.totalAmount | localCurrency }}</td>
-              </ng-container>
-
-              <tr mat-header-row *matHeaderRowDef="recentOrdersColumns"></tr>
-              <tr mat-row *matRowDef="let row; columns: recentOrdersColumns;"></tr>
-
-              <tr class="mat-row" *matNoDataRow>
-                <td class="mat-cell empty-cell" colspan="5">{{ 'dashboard.noRecentOrders' | translate }}</td>
-              </tr>
-            </table>
-          </div>
-        </mat-card-content>
-      </mat-card>
-
-      <!-- Low Stock Alerts -->
-      <mat-card class="table-card">
-        <div class="table-card-header">
-          <span class="table-title">{{ 'dashboard.lowStockAlerts' | translate }}</span>
-          <a [routerLink]="'/admin/products'" class="view-all-link">
-            <span>{{ 'common.viewAll' | translate }}</span>
-            <mat-icon class="rtl-flip">arrow_forward</mat-icon>
-          </a>
-        </div>
-        <mat-card-content>
-          <div class="table-container mat-elevation-z0">
-            <table mat-table [dataSource]="data()!.lowStockProducts" class="full-width">
-              <ng-container matColumnDef="name">
-                <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.product' | translate }}</th>
-                <td mat-cell *matCellDef="let product">
-                  <div class="product-info">
-                    <a [routerLink]="['/admin/products']" class="product-name row-link">{{ product.name }}</a>
-                    <span class="product-sku">{{ product.sku }}</span>
-                  </div>
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="stock">
-                <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.stock' | translate }}</th>
-                <td mat-cell *matCellDef="let product" class="stock-critical">
-                  {{ product.stockQuantity | localNumber }}
-                </td>
-              </ng-container>
-
-              <ng-container matColumnDef="reorderLevel">
-                <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.reorderAt' | translate }}</th>
-                <td mat-cell *matCellDef="let product">{{ product.reorderLevel | localNumber }}</td>
-              </ng-container>
-
-              <tr mat-header-row *matHeaderRowDef="lowStockColumns"></tr>
-              <tr mat-row *matRowDef="let row; columns: lowStockColumns;"></tr>
-
-              <tr class="mat-row" *matNoDataRow>
-                <td class="mat-cell empty-cell" colspan="3">{{ 'dashboard.noLowStock' | translate }}</td>
-              </tr>
-            </table>
-          </div>
-        </mat-card-content>
-      </mat-card>
-    </div>
+      }
+    }
   }
 </div>

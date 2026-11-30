@@ -2,8 +2,6 @@ import { inject, Injectable } from '@angular/core';
 import { MatSnackBar, MatSnackBarConfig } from '@angular/material/snack-bar';
 import { TranslationService } from '@core/i18n/translation.service';
 
-type NotificationType = 'success' | 'error' | 'warning';
-
 const DEFAULT_DURATION = 4000;
 
 /**

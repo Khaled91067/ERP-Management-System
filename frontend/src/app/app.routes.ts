@@ -24,6 +24,11 @@ export const routes: Routes = [
         path: 'dashboard',
         loadComponent: () => import('@features/dashboard/dashboard.component').then(m => m.DashboardComponent)
       },
+      {
+        path: 'reports',
+        canActivate: [permissionGuard(PERMISSIONS.Reports.Read)],
+        loadChildren: () => import('@features/reports/reports.routes').then(m => m.REPORTS_ROUTES)
+      },
       // Sales
       {
         path: 'orders',
@@ -84,6 +89,16 @@ export const routes: Routes = [
         path: 'roles',
         canActivate: [permissionGuard(PERMISSIONS.Roles.Read)],
         loadChildren: () => import('@features/roles/roles.routes').then(m => m.ROLES_ROUTES)
+      },
+      {
+        path: 'audit-logs',
+        canActivate: [permissionGuard(PERMISSIONS.AuditLogs.Read)],
+        loadChildren: () => import('@features/audit-logs/audit-logs.routes').then(m => m.AUDIT_LOGS_ROUTES)
+      },
+      {
+        path: 'webhooks',
+        canActivate: [permissionGuard(PERMISSIONS.Webhooks.Manage)],
+        loadChildren: () => import('@features/webhooks/webhooks.routes').then(m => m.WEBHOOKS_ROUTES)
       }
     ]
   },

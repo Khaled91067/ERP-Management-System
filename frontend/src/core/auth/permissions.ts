@@ -48,4 +48,13 @@ export const PERMISSIONS = {
     Read: 'Roles.Read',
     Write: 'Roles.Write',
   },
+  AuditLogs: {
+    Read: 'AuditLogs.Read',
+  },
+  Reports: {
+    Read: 'Reports.Read',
+  },
+  Webhooks: {
+    Manage: 'Webhooks.Manage',
+  },
 } as const;

@@ -15,6 +15,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { PurchaseOrdersService } from '../purchase-orders.service';
 import { PurchaseOrder } from '../models/purchase-order.model';
+import { PurchaseOrderDetailDialogComponent } from '../purchase-order-detail-dialog/purchase-order-detail-dialog.component';
 import { SuppliersService } from '@features/suppliers/suppliers.service';
 import { Supplier } from '@features/suppliers/models/supplier.model';
 import { AuthService } from '@core/auth/auth.service';
@@ -29,7 +30,6 @@ import { LocaleCurrencyPipe, LocaleDatePipe } from '@shared/pipes/localized-form
 
 @Component({
   selector: 'app-purchase-orders-list',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatTableModule,
@@ -61,6 +61,7 @@ export class PurchaseOrdersListComponent implements OnInit {
   readonly router = inject(Router);
 
   readonly columns = ['id', 'supplier', 'orderDate', 'deliveryDate', 'total', 'status', 'actions'];
+  readonly selfApprovalThreshold = 10_000;
   readonly orders = signal<PurchaseOrder[]>([]);
   readonly suppliers = signal<Supplier[]>([]);
   readonly totalItems = signal(0);
@@ -136,6 +137,13 @@ export class PurchaseOrdersListComponent implements OnInit {
     this.loadOrders();
   }
 
+  viewPurchaseOrderDetails(order: PurchaseOrder): void {
+    this.dialog.open(PurchaseOrderDetailDialogComponent, {
+      data: { id: order.id },
+      maxWidth: '92vw'
+    });
+  }
+
   submitOrder(order: PurchaseOrder): void {
     this.posService.submitOrder(order.id).subscribe({
       next: () => {
@@ -143,6 +151,33 @@ export class PurchaseOrdersListComponent implements OnInit {
         this.loadOrders();
       }
     });
+  }
+
+  canApproveOrder(order: PurchaseOrder): boolean {
+    if (!this.authService.hasPermission(this.permissions.PurchaseOrders.Approve)) {
+      return false;
+    }
+
+    if (order.status !== 'Draft' && order.status !== 'Submitted') {
+      return false;
+    }
+
+    if (this.authService.hasRole('Administrator')) {
+      return true;
+    }
+
+    if (order.totalAmount < this.selfApprovalThreshold) {
+      return true;
+    }
+
+    const currentUser = this.authService.currentUser();
+    if (!currentUser || !order.createdBy) {
+      return true;
+    }
+
+    const createdBy = order.createdBy.trim().toLowerCase();
+    return createdBy !== currentUser.id.trim().toLowerCase() &&
+      createdBy !== currentUser.email.trim().toLowerCase();
   }
 
   approveOrder(order: PurchaseOrder): void {
