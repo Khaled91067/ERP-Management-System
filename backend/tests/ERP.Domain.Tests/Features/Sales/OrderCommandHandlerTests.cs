@@ -1,14 +1,9 @@
 namespace ERP.Domain.Tests.Features.Sales;
 
-using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using ERP.Application.Abstractions;
-using ERP.Application.Abstractions.Caching;
-using ERP.Application.Abstractions.Repositories;
-using ERP.Application.Common.Models;
+
 using ERP.Application.Features.Sales.Commands;
 using ERP.Application.Features.Sales.Handlers;
 using ERP.Domain.Catalog.Products;
@@ -16,7 +11,9 @@ using ERP.Domain.Sales.Customers;
 using ERP.Domain.Sales.Orders;
 using ERP.Domain.Shared.Exceptions;
 using ERP.Domain.Tests.TestDoubles;
+
 using FluentAssertions;
+
 using Xunit;
 
 public class OrderCommandHandlerTests
@@ -32,11 +29,17 @@ public class OrderCommandHandlerTests
 
         var orderRepo = new FakeOrderRepository();
         var customerRepo = new InMemoryRepository<Customer>(customer);
-        var productRepo = new InMemoryRepository<Product>(product);
+        var productRepo = new FakeProductRepository(product);
         var unitOfWork = new FakeUnitOfWork();
         var cacheService = new FakeCacheService();
 
-        var handler = new CreateOrderCommandHandler(orderRepo, customerRepo, productRepo, unitOfWork, cacheService);
+        var handler = new CreateOrderCommandHandler(
+            orderRepo,
+            customerRepo,
+            productRepo,
+            unitOfWork,
+            cacheService,
+            NullNotificationDispatcher.Instance);
         var command = new CreateOrderCommand(
             CustomerId: 1,
             PaymentMethod: PaymentMethod.CreditCard,
@@ -68,11 +71,17 @@ public class OrderCommandHandlerTests
 
         var orderRepo = new FakeOrderRepository();
         var customerRepo = new InMemoryRepository<Customer>(customer);
-        var productRepo = new InMemoryRepository<Product>(product);
+        var productRepo = new FakeProductRepository(product);
         var unitOfWork = new FakeUnitOfWork();
         var cacheService = new FakeCacheService();
 
-        var handler = new CreateOrderCommandHandler(orderRepo, customerRepo, productRepo, unitOfWork, cacheService);
+        var handler = new CreateOrderCommandHandler(
+            orderRepo,
+            customerRepo,
+            productRepo,
+            unitOfWork,
+            cacheService,
+            NullNotificationDispatcher.Instance);
         var command = new CreateOrderCommand(
             1,
             PaymentMethod.Cash,
@@ -96,9 +105,10 @@ public class OrderCommandHandlerTests
         var handler = new CreateOrderCommandHandler(
             new FakeOrderRepository(),
             new InMemoryRepository<Customer>(customer),
-            new InMemoryRepository<Product>(),
+            new FakeProductRepository(),
             new FakeUnitOfWork(),
-            new FakeCacheService());
+            new FakeCacheService(),
+            NullNotificationDispatcher.Instance);
 
         var command = new CreateOrderCommand(
             1,
@@ -128,7 +138,7 @@ public class OrderCommandHandlerTests
         product2.DecreaseStock(5); // 15 remaining
 
         var orderRepo = new FakeOrderRepository(order);
-        var productRepo = new InMemoryRepository<Product>(product1, product2);
+        var productRepo = new FakeProductRepository(product1, product2);
         var unitOfWork = new FakeUnitOfWork();
         var cacheService = new FakeCacheService();
 
@@ -162,7 +172,7 @@ public class OrderCommandHandlerTests
         order.Cancel();
 
         var orderRepo = new FakeOrderRepository(order);
-        var productRepo = new InMemoryRepository<Product>(product);
+        var productRepo = new FakeProductRepository(product);
         var unitOfWork = new FakeUnitOfWork();
         var cacheService = new FakeCacheService();
 
@@ -190,7 +200,7 @@ public class OrderCommandHandlerTests
         product.DecreaseStock(4); // 6 remaining
 
         var orderRepo = new FakeOrderRepository(order);
-        var productRepo = new InMemoryRepository<Product>(product);
+        var productRepo = new FakeProductRepository(product);
         var unitOfWork = new FakeUnitOfWork();
         var cacheService = new FakeCacheService();
 

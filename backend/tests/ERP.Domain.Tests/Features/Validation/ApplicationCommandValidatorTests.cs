@@ -1,7 +1,7 @@
 namespace ERP.Domain.Tests.Features.Validation;
 
 using System;
-using System.Collections.Generic;
+
 using ERP.Application.Features.Authentication.Commands;
 using ERP.Application.Features.Authentication.Validators;
 using ERP.Application.Features.Catalog.Commands;
@@ -17,7 +17,9 @@ using ERP.Application.Features.Sales.Validators;
 using ERP.Application.Features.Suppliers.Commands;
 using ERP.Application.Features.Suppliers.Validators;
 using ERP.Domain.Sales.Orders;
+
 using FluentAssertions;
+
 using Xunit;
 
 public class ApplicationCommandValidatorTests
@@ -241,10 +243,9 @@ public class ApplicationCommandValidatorTests
         var command = new CreatePurchaseOrderCommand(
             1,
             DateTime.UtcNow.AddDays(7),
-            new List<CreatePurchaseOrderLineCommand>
-            {
+            [
                 new(1, 10, 25.5m)
-            });
+            ]);
         var result = validator.Validate(command);
         result.IsValid.Should().BeTrue();
     }
@@ -253,7 +254,7 @@ public class ApplicationCommandValidatorTests
     public void CreatePurchaseOrderCommandValidator_WithEmptyLines_FailsValidation()
     {
         var validator = new CreatePurchaseOrderCommandValidator();
-        var command = new CreatePurchaseOrderCommand(1, DateTime.UtcNow.AddDays(7), new List<CreatePurchaseOrderLineCommand>());
+        var command = new CreatePurchaseOrderCommand(1, DateTime.UtcNow.AddDays(7), []);
         var result = validator.Validate(command);
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == "Lines");
@@ -266,10 +267,9 @@ public class ApplicationCommandValidatorTests
         var command = new CreatePurchaseOrderCommand(
             1,
             DateTime.UtcNow.AddDays(7),
-            new List<CreatePurchaseOrderLineCommand>
-            {
+            [
                 new(1, 0, 25.5m)
-            });
+            ]);
         var result = validator.Validate(command);
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName.Contains("Quantity"));
@@ -318,10 +318,10 @@ public class ApplicationCommandValidatorTests
             CustomerId: 1,
             PaymentMethod: PaymentMethod.CreditCard,
             ShippingAddress: "456 Oak Avenue",
-            Lines: new List<CreateOrderLineCommand>
-            {
+            Lines:
+            [
                 new(ProductId: 1, Quantity: 2, UnitPrice: 150m, DiscountPercentage: 5m)
-            });
+            ]);
         var result = validator.Validate(command);
         result.IsValid.Should().BeTrue();
     }
@@ -330,7 +330,7 @@ public class ApplicationCommandValidatorTests
     public void CreateOrderCommandValidator_WithEmptyLines_FailsValidation()
     {
         var validator = new CreateOrderCommandValidator();
-        var command = new CreateOrderCommand(1, PaymentMethod.Cash, "123 Main", new List<CreateOrderLineCommand>());
+        var command = new CreateOrderCommand(1, PaymentMethod.Cash, "123 Main", []);
         var result = validator.Validate(command);
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == "Lines");
@@ -346,10 +346,9 @@ public class ApplicationCommandValidatorTests
             1,
             PaymentMethod.Cash,
             "123 Main",
-            new List<CreateOrderLineCommand>
-            {
+            [
                 new(1, 1, 100m, discount)
-            });
+            ]);
         var result = validator.Validate(command);
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName.Contains("DiscountPercentage"));

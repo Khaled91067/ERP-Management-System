@@ -33,6 +33,7 @@ using ERP.Domain.Shared.Exceptions;
 using ERP.Domain.Tests.TestDoubles;
 
 using FluentAssertions;
+
 using FluentValidation;
 
 using MediatR;
@@ -69,6 +70,27 @@ public class SecurityAndIntegrityHandlerTests
         var updateRoleHandler = new UpdateRoleCommandHandler(roleRepo, userRepo, refreshRepo, adminUser, unitOfWork);
         await Assert.ThrowsAsync<BusinessRuleValidationException>(() =>
             updateRoleHandler.Handle(new UpdateRoleCommand(1, "RenamedAdmin", "[]"), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task UpdateUserCommandHandler_BlocksNonAdminFromModifyingAdministratorAccount()
+    {
+        var userRepo = new StubUserRepository(activeAdminCount: 1, targetRoles: [RoleConstants.Administrator]);
+        var delegatedCaller = new FakeCurrentUserService("2", "subadmin@erpco.com", ["DelegatedIam"], Permissions.Users.Write);
+        var adminCaller = new FakeCurrentUserService("1", "admin@erpco.com", [RoleConstants.Administrator]);
+
+        var nonAdminHandler = new UpdateUserCommandHandler(userRepo, delegatedCaller);
+        await FluentActions.Invoking(() => nonAdminHandler.Handle(
+                new UpdateUserCommand(10, "Hijacked", "Admin", "attacker@evil.com"),
+                CancellationToken.None))
+            .Should().ThrowAsync<ForbiddenException>()
+            .WithMessage("*Only an Administrator can modify an Administrator account*");
+
+        var adminHandler = new UpdateUserCommandHandler(userRepo, adminCaller);
+        var updated = await adminHandler.Handle(
+            new UpdateUserCommand(10, "Legit", "Admin", "newadmin@erpco.com"),
+            CancellationToken.None);
+        updated.Should().BeTrue();
     }
 
     [Fact]
@@ -262,6 +284,19 @@ public class SecurityAndIntegrityHandlerTests
         var result = await behavior.Handle(new CreateDepartmentCommand("Operations"), next, CancellationToken.None);
         result.Should().Be(42);
         nextCalled.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("=SUM(1,2)", "\"'=SUM(1,2)\"")]
+    [InlineData("+cmd", "'+cmd")]
+    [InlineData("-1+1", "'-1+1")]
+    [InlineData("@SUM", "'@SUM")]
+    [InlineData("\t=1", "'\t=1")]
+    [InlineData("Normal Product", "Normal Product")]
+    public void ExportReportCsv_EscapeCsv_NeutralizesFormulaInjection(string input, string expected)
+    {
+        var escaped = ERP.Application.Features.Reports.Queries.ExportReportCsvQueryHandler.EscapeCsv(input);
+        escaped.Should().Be(expected);
     }
 
     private sealed class StubUserRepository(

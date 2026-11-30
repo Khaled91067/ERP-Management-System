@@ -1,28 +1,11 @@
-using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 
-using ERP.Application.Abstractions.Communications;
 using ERP.Application.Features.Authentication.DTOs;
 using ERP.Application.Features.Identity.DTOs;
 using ERP.Domain.Identity.Permissions;
 using ERP.Infrastructure.Persistence;
 
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ERP.Api.Tests;
 
@@ -92,9 +75,18 @@ public sealed class SelfServiceAuthIntegrationTests : IClassFixture<IntegrationT
             Assert.Contains("Sales", meInitial.Roles);
             Assert.Contains(Permissions.Orders.Write, meInitial.Permissions);
 
-            // Admin changes user's role -> GET /api/auth/me reflects Warehouse permissions immediately without re-login
+            // Admin changes user's role -> old JWT is immediately revoked via SecurityStamp validation
             var rolePatch = await adminClient.PatchAsJsonAsync($"/api/admin/users/{userId}/role", new { RoleId = warehouseRole.Id });
             Assert.Equal(HttpStatusCode.NoContent, rolePatch.StatusCode);
+
+            var staleMeResp = await userClient.GetAsync("/api/auth/me");
+            Assert.Equal(HttpStatusCode.Unauthorized, staleMeResp.StatusCode);
+
+            // Re-authenticating issues a token with updated SecurityStamp and GET /api/auth/me reflects Warehouse permissions
+            var reloginResp = await userClient.PostAsJsonAsync("/api/auth/login", new { Email = email, Password = "InitialPass123" });
+            Assert.Equal(HttpStatusCode.OK, reloginResp.StatusCode);
+            var (reloginAuth, _, _) = await AuthCookieTestHelper.ReadAuthResponseAsync(reloginResp);
+            userClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", reloginAuth.AccessToken);
 
             var meUpdated = await userClient.GetFromJsonAsync<CurrentUserProfileDto>("/api/auth/me");
             Assert.NotNull(meUpdated);

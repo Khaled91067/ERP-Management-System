@@ -1,17 +1,13 @@
 namespace ERP.Domain.Tests.Features.Authentication;
 
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Authentication;
-using ERP.Application.Abstractions.Common;
-using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Common.Exceptions;
 using ERP.Application.Features.Authentication.Commands;
 using ERP.Application.Features.Authentication.Commands.Handlers;

@@ -1,29 +1,11 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 
 using ERP.Api.Controllers;
 using ERP.Api.Infrastructure;
-using ERP.Application.Abstractions;
-using ERP.Application.Abstractions.Common;
-using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Common.Exceptions;
-using ERP.Application.Common.Models;
-using ERP.Application.Features.Authentication.DTOs;
-using ERP.Application.Features.Identity.Commands;
 using ERP.Application.Features.Identity.DTOs;
-using ERP.Application.Features.Identity.Handlers;
 using ERP.Domain.Identity.Permissions;
 using ERP.Domain.Identity.Roles;
-using ERP.Domain.Identity.Users;
-using ERP.Domain.Shared.Exceptions;
 using ERP.Infrastructure;
 using ERP.Infrastructure.Authentication.Permissions;
 
@@ -32,7 +14,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -568,7 +549,7 @@ public sealed class SecurityHardeningTests :
             ExpectedDelivery = DateTime.UtcNow.AddDays(5),
             Lines = new[]
             {
-                new { ProductId = productId, Quantity = 1, UnitCost = 10m }
+                new { ProductId = productId, Quantity = 1, UnitCost = 10_000m }
             }
         });
         Assert.Equal(HttpStatusCode.Created, createPoResp.StatusCode);

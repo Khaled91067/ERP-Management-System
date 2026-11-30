@@ -1,33 +1,19 @@
-using System;
-using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
-using System.Net;
-using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Security.Claims;
-using System.Text.Json;
-using System.Threading.Tasks;
 
 using ERP.Api.Controllers;
 using ERP.Application.Abstractions.Authentication;
 using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Common.Exceptions;
-using ERP.Application.Features.Authentication.DTOs;
 using ERP.Application.Features.Identity.DTOs;
 using ERP.Domain.Identity.Permissions;
 using ERP.Infrastructure.Identity;
 using ERP.Infrastructure.Persistence;
 
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-
-using Xunit;
 
 namespace ERP.Api.Tests;
 

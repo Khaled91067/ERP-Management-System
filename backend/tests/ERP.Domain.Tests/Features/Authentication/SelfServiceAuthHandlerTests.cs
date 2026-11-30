@@ -1,22 +1,17 @@
 namespace ERP.Domain.Tests.Features.Authentication;
 
-using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Authentication;
-using ERP.Application.Abstractions.Common;
 using ERP.Application.Abstractions.Communications;
-using ERP.Application.Abstractions.Repositories;
 using ERP.Application.Common.Exceptions;
 using ERP.Application.Features.Authentication.Commands;
 using ERP.Application.Features.Authentication.Commands.Handlers;
 using ERP.Application.Features.Authentication.DTOs;
 using ERP.Application.Features.Authentication.Queries;
 using ERP.Application.Features.Authentication.Queries.Handlers;
-using ERP.Domain.Identity.Users;
 using ERP.Domain.Tests.TestDoubles;
 
 using FluentAssertions;

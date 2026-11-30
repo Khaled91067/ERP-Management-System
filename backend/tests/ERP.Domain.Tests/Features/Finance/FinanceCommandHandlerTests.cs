@@ -1,23 +1,20 @@
 namespace ERP.Domain.Tests.Features.Finance;
 
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using ERP.Application.Abstractions;
-using ERP.Application.Abstractions.Caching;
-using ERP.Application.Abstractions.Repositories;
-using ERP.Application.Common.Models;
+
 using ERP.Application.Features.Finance.Commands;
 using ERP.Application.Features.Finance.Handlers;
-using ERP.Domain.Catalog.Products;
 using ERP.Domain.Sales.Customers;
 using ERP.Domain.Sales.Invoices;
 using ERP.Domain.Sales.Orders;
 using ERP.Domain.Shared.Exceptions;
 using ERP.Domain.Tests.TestDoubles;
+
 using FluentAssertions;
+
 using Xunit;
 
 public class FinanceCommandHandlerTests
@@ -34,14 +31,11 @@ public class FinanceCommandHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var cacheService = new FakeCacheService();
 
-        var handler = new CreateInvoiceCommandHandler(invoiceRepo, customerRepo, unitOfWork, cacheService);
+        var handler = new CreateInvoiceCommandHandler(invoiceRepo, customerRepo, unitOfWork, cacheService, new FakeOrderRepository());
         var command = new CreateInvoiceCommand(
             CustomerId: customer.Id,
             DueDate: FutureDueDate,
-            Lines: new List<CreateInvoiceLineCommand>
-            {
-                new("Consulting Services", 10, 150m, 5m)
-            },
+            Lines: [new("Consulting Services", 10, 150m, 5m)],
             OrderId: null);
 
         // Act
@@ -49,7 +43,7 @@ public class FinanceCommandHandlerTests
 
         // Assert
         invoiceRepo.Invoices.Should().HaveCount(1);
-        var created = invoiceRepo.Invoices.First();
+        var created = invoiceRepo.Invoices[0];
         created.OrderId.Should().BeNull();
         created.CustomerId.Should().Be(customer.Id);
         created.Status.Should().Be(InvoiceStatus.Draft);
@@ -62,27 +56,26 @@ public class FinanceCommandHandlerTests
     public async Task CreateInvoiceCommandHandler_WithOrderId_CreatesInvoiceLinkedToOrder()
     {
         // Arrange
-        var customer = new Customer("ACME Corp", "billing@acme.com");
+        var customer = new Customer("ACME Corp", "billing@acme.com").WithId(1);
+        var order = new Order(customer.Id, PaymentMethod.Cash, "123 Main St").WithId(42);
         var invoiceRepo = new FakeInvoiceRepository();
         var customerRepo = new FakeCustomerRepository(customer);
+        var orderRepo = new FakeOrderRepository(order);
         var unitOfWork = new FakeUnitOfWork();
         var cacheService = new FakeCacheService();
 
-        var handler = new CreateInvoiceCommandHandler(invoiceRepo, customerRepo, unitOfWork, cacheService);
+        var handler = new CreateInvoiceCommandHandler(invoiceRepo, customerRepo, unitOfWork, cacheService, orderRepo);
         var command = new CreateInvoiceCommand(
             CustomerId: customer.Id,
             DueDate: FutureDueDate,
-            Lines: new List<CreateInvoiceLineCommand>
-            {
-                new("Hardware Setup", 1, 500m, 0m)
-            },
+            Lines: [new("Hardware Setup", 1, 500m, 0m)],
             OrderId: 42);
 
         // Act
         var resultId = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var created = invoiceRepo.Invoices.First();
+        var created = invoiceRepo.Invoices[0];
         created.OrderId.Should().Be(42);
         created.CustomerId.Should().Be(customer.Id);
     }
@@ -96,11 +89,11 @@ public class FinanceCommandHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var cacheService = new FakeCacheService();
 
-        var handler = new CreateInvoiceCommandHandler(invoiceRepo, customerRepo, unitOfWork, cacheService);
+        var handler = new CreateInvoiceCommandHandler(invoiceRepo, customerRepo, unitOfWork, cacheService, new FakeOrderRepository());
         var command = new CreateInvoiceCommand(
             CustomerId: 999,
             DueDate: FutureDueDate,
-            Lines: new List<CreateInvoiceLineCommand> { new("Item", 1, 10m) });
+            Lines: [new("Item", 1, 10m)]);
 
         // Act
         var act = () => handler.Handle(command, CancellationToken.None);
@@ -124,7 +117,7 @@ public class FinanceCommandHandlerTests
         var command = new CreateInvoiceCommand(
             CustomerId: customer.Id,
             DueDate: FutureDueDate,
-            Lines: new List<CreateInvoiceLineCommand> { new("Item", 1, 10m) },
+            Lines: [new("Item", 1, 10m)],
             OrderId: 999);
 
         // Act
@@ -154,14 +147,95 @@ public class FinanceCommandHandlerTests
 
         // Assert
         invoiceRepo.Invoices.Should().HaveCount(1);
-        var created = invoiceRepo.Invoices.First();
+        var created = invoiceRepo.Invoices[0];
         created.OrderId.Should().Be(order.Id);
         created.CustomerId.Should().Be(order.CustomerId);
         created.InvoiceLines.Should().HaveCount(1);
-        // (2 * 90) = 180
-        created.TotalAmount.Amount.Should().Be(180m);
+        // (2 * 90) * 1.14 (14% Egypt VAT) = 205.20
+        created.InvoiceLines.First().TaxRate.Should().Be(14m);
+        created.TotalAmount.Amount.Should().Be(205.20m);
         unitOfWork.SaveCount.Should().Be(1);
         cacheService.RemovedPrefixes.Should().Contain("Finance:Invoices");
+    }
+
+    [Fact]
+    public async Task GenerateInvoiceCommandHandler_WhenActiveInvoiceAlreadyExistsForOrder_ThrowsConflictException()
+    {
+        // Arrange
+        var order = new Order(1, PaymentMethod.Cash, "123 Main St").WithId(7);
+        order.AddLine(productId: 10, quantity: 1, unitPrice: 100m);
+
+        var existingInvoice = new Invoice(order.Id, order.CustomerId, FutureDueDate).WithId(1);
+        existingInvoice.AddLine("Item", 1, 100m, 14m);
+
+        var invoiceRepo = new FakeInvoiceRepository(existingInvoice);
+        var orderRepo = new FakeOrderRepository(order);
+        var unitOfWork = new FakeUnitOfWork();
+        var cacheService = new FakeCacheService();
+
+        var handler = new GenerateInvoiceCommandHandler(invoiceRepo, orderRepo, unitOfWork, cacheService);
+
+        // Act
+        var act = () => handler.Handle(new GenerateInvoiceCommand(order.Id, FutureDueDate), CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<ConflictException>().WithMessage("*already exists*");
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task CreateInvoiceCommandHandler_WithCancelledOrder_ThrowsBusinessRuleValidationException()
+    {
+        // Arrange
+        var customer = new Customer("ACME Corp", "billing@acme.com").WithId(1);
+        var order = new Order(customer.Id, PaymentMethod.Cash, "123 Main St").WithId(5);
+        order.Cancel();
+
+        var handler = new CreateInvoiceCommandHandler(
+            new FakeInvoiceRepository(),
+            new FakeCustomerRepository(customer),
+            new FakeUnitOfWork(),
+            new FakeCacheService(),
+            new FakeOrderRepository(order));
+
+        var command = new CreateInvoiceCommand(
+            CustomerId: customer.Id,
+            DueDate: FutureDueDate,
+            Lines: [new("Item", 1, 100m, 14m)],
+            OrderId: order.Id);
+
+        // Act & Assert
+        await FluentActions.Invoking(() => handler.Handle(command, CancellationToken.None))
+            .Should().ThrowAsync<BusinessRuleValidationException>()
+            .WithMessage("*cancelled order*");
+    }
+
+    [Fact]
+    public async Task CreateInvoiceCommandHandler_WhenActiveInvoiceAlreadyExistsForOrder_ThrowsConflictException()
+    {
+        // Arrange
+        var customer = new Customer("ACME Corp", "billing@acme.com").WithId(1);
+        var order = new Order(customer.Id, PaymentMethod.Cash, "123 Main St").WithId(5);
+        var existingInvoice = new Invoice(order.Id, customer.Id, FutureDueDate).WithId(1);
+        existingInvoice.AddLine("Item", 1, 100m, 14m);
+
+        var handler = new CreateInvoiceCommandHandler(
+            new FakeInvoiceRepository(existingInvoice),
+            new FakeCustomerRepository(customer),
+            new FakeUnitOfWork(),
+            new FakeCacheService(),
+            new FakeOrderRepository(order));
+
+        var command = new CreateInvoiceCommand(
+            CustomerId: customer.Id,
+            DueDate: FutureDueDate,
+            Lines: [new("Item", 1, 100m, 14m)],
+            OrderId: order.Id);
+
+        // Act & Assert
+        await FluentActions.Invoking(() => handler.Handle(command, CancellationToken.None))
+            .Should().ThrowAsync<ConflictException>()
+            .WithMessage("*already exists*");
     }
 
     [Fact]

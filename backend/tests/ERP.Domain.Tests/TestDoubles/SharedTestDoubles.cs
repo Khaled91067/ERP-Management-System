@@ -9,9 +9,9 @@ using System.Threading.Tasks;
 using ERP.Application.Abstractions;
 using ERP.Application.Abstractions.Caching;
 using ERP.Application.Abstractions.Common;
-using ERP.Application.Abstractions.Repositories;
-using ERP.Application.Common.Models;
+using ERP.Application.Abstractions.Communications;
 using ERP.Domain.Identity.Users;
+using ERP.Domain.Notifications;
 using ERP.Domain.Shared.Base;
 
 internal static class EntityTestHelper
@@ -57,6 +57,31 @@ internal sealed class FakeCacheService : ICacheService
         TimeSpan? expiration = null,
         CancellationToken cancellationToken = default)
         => factory(cancellationToken);
+}
+
+internal sealed class NullNotificationDispatcher : INotificationDispatcher
+{
+    public static readonly NullNotificationDispatcher Instance = new();
+
+    public Task NotifyUserAsync(
+        string userId,
+        NotificationType type,
+        string title,
+        string message,
+        string? actionRoute = null,
+        string? referenceKey = null,
+        CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task NotifyUsersWithPermissionAsync(
+        string permission,
+        NotificationType type,
+        string title,
+        string message,
+        string? actionRoute = null,
+        string? referenceKey = null,
+        CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
 }
 
 internal sealed class FakeCurrentUserService : ICurrentUserService
@@ -118,6 +143,17 @@ internal sealed class InMemoryRefreshTokenRepository : IRefreshTokenRepository
         }
         return Task.CompletedTask;
     }
+
+    public Task<int> DeleteExpiredOrOldRevokedAsync(
+        DateTime utcNow,
+        TimeSpan revokedRetention,
+        CancellationToken cancellationToken = default)
+    {
+        var revokedCutoff = utcNow.Subtract(revokedRetention);
+        var removed = Tokens.RemoveAll(rt =>
+            rt.ExpiresAt < utcNow || (rt.RevokedAt != null && rt.RevokedAt < revokedCutoff));
+        return Task.FromResult(removed);
+    }
 }
 
 internal class InMemoryRepository<T> : IGenericRepository<T> where T : BaseEntity
@@ -137,6 +173,9 @@ internal class InMemoryRepository<T> : IGenericRepository<T> where T : BaseEntit
 
     public Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         => Task.FromResult(Items.FirstOrDefault(x => x.Id == id));
+
+    public Task<T?> GetByIdNoTrackingAsync(int id, CancellationToken cancellationToken = default)
+        => GetByIdAsync(id, cancellationToken);
 
     public Task<PagedResult<T>> GetPagedAsync(
         QueryOptions<T>? options = null,
@@ -165,4 +204,6 @@ internal class InMemoryRepository<T> : IGenericRepository<T> where T : BaseEntit
         DeletedItems.Add(entity);
         Items.Remove(entity);
     }
+
+    public void SetOriginalRowVersion(T entity, byte[] rowVersion) { }
 }

@@ -1,10 +1,12 @@
 namespace ERP.Domain.Tests.Features.Finance;
 
 using System;
-using System.Collections.Generic;
+
 using ERP.Application.Features.Finance.Commands;
 using ERP.Application.Features.Finance.Validators;
+
 using FluentAssertions;
+
 using Xunit;
 
 public class FinanceCommandValidatorTests
@@ -23,10 +25,10 @@ public class FinanceCommandValidatorTests
         var command = new CreateInvoiceCommand(
             CustomerId: 1,
             DueDate: FutureDueDate,
-            Lines: new List<CreateInvoiceLineCommand>
-            {
+            Lines:
+            [
                 new("Item 1", Quantity: 2, UnitPrice: 50m, TaxRate: 5m)
-            },
+            ],
             OrderId: null);
 
         // Act
@@ -44,10 +46,10 @@ public class FinanceCommandValidatorTests
         var command = new CreateInvoiceCommand(
             CustomerId: 1,
             DueDate: FutureDueDate,
-            Lines: new List<CreateInvoiceLineCommand>
-            {
+            Lines:
+            [
                 new("Item 1", Quantity: 1, UnitPrice: 100m, TaxRate: 0m)
-            },
+            ],
             OrderId: 5);
 
         // Act
@@ -65,7 +67,7 @@ public class FinanceCommandValidatorTests
         var command = new CreateInvoiceCommand(
             CustomerId: 0,
             DueDate: FutureDueDate,
-            Lines: new List<CreateInvoiceLineCommand> { new("Item", 1, 10m) });
+            Lines: [new("Item", 1, 10m)]);
 
         // Act
         var result = validator.Validate(command);
@@ -83,7 +85,7 @@ public class FinanceCommandValidatorTests
         var command = new CreateInvoiceCommand(
             CustomerId: 1,
             DueDate: DateTime.UtcNow.Date.AddDays(-1),
-            Lines: new List<CreateInvoiceLineCommand> { new("Item", 1, 10m) });
+            Lines: [new("Item", 1, 10m)]);
 
         // Act
         var result = validator.Validate(command);
@@ -101,7 +103,7 @@ public class FinanceCommandValidatorTests
         var command = new CreateInvoiceCommand(
             CustomerId: 1,
             DueDate: FutureDueDate,
-            Lines: new List<CreateInvoiceLineCommand> { new("Item", 1, 10m) },
+            Lines: [new("Item", 1, 10m)],
             OrderId: -1);
 
         // Act
@@ -120,7 +122,7 @@ public class FinanceCommandValidatorTests
         var command = new CreateInvoiceCommand(
             CustomerId: 1,
             DueDate: FutureDueDate,
-            Lines: new List<CreateInvoiceLineCommand>());
+            Lines: []);
 
         // Act
         var result = validator.Validate(command);
@@ -140,7 +142,7 @@ public class FinanceCommandValidatorTests
         var command = new CreateInvoiceCommand(
             CustomerId: 1,
             DueDate: FutureDueDate,
-            Lines: new List<CreateInvoiceLineCommand> { new("Item", quantity, 10m) });
+            Lines: [new("Item", quantity, 10m)]);
 
         // Act
         var result = validator.Validate(command);
@@ -158,7 +160,7 @@ public class FinanceCommandValidatorTests
         var command = new CreateInvoiceCommand(
             CustomerId: 1,
             DueDate: FutureDueDate,
-            Lines: new List<CreateInvoiceLineCommand> { new("Item", 1, -5m) });
+            Lines: [new("Item", 1, -5m)]);
 
         // Act
         var result = validator.Validate(command);
@@ -178,7 +180,7 @@ public class FinanceCommandValidatorTests
         var command = new CreateInvoiceCommand(
             CustomerId: 1,
             DueDate: FutureDueDate,
-            Lines: new List<CreateInvoiceLineCommand> { new("Item", 1, 10m, taxRate) });
+            Lines: [new("Item", 1, 10m, taxRate)]);
 
         // Act
         var result = validator.Validate(command);
