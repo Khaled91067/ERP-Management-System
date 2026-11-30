@@ -73,12 +73,144 @@ Soft-deletable tables carry audit columns (`CreatedAt/By`, `LastModifiedAt/By`, 
 
 ```mermaid
 erDiagram
+    Users {
+        int Id PK
+        string UserName UK
+        string Email
+        bool IsActive
+    }
+    Roles {
+        int Id PK
+        string Name UK
+        string Permissions "JSON array"
+    }
+    UserRoles {
+        int UserId PK, FK
+        int RoleId PK, FK
+    }
+    RefreshTokens {
+        int Id PK
+        int UserId FK
+        string TokenHash UK
+        guid TokenFamilyId
+        datetime ExpiresAt
+        datetime RevokedAt
+    }
+    Notifications {
+        int Id PK
+        int UserId FK
+        string Type
+        string Title
+        bool IsRead
+        datetime CreatedAt
+    }
+    AuditLogs {
+        long Id PK
+        datetime TimestampUtc
+        string Actor
+        string Action
+        string EntityType
+        string EntityId
+    }
+    Departments {
+        int Id PK
+        string Name UK
+    }
+    Employees {
+        int Id PK
+        int DepartmentId FK
+        int UserId FK, UK "nullable"
+        string Email UK
+    }
+    Categories {
+        int Id PK
+        string Name UK
+    }
+    Products {
+        int Id PK
+        int CategoryId FK
+        string Name
+        string Sku UK
+        decimal UnitPrice
+        int StockQuantity
+    }
+    Customers {
+        int Id PK
+        string Name
+        string Email UK
+    }
+    Orders {
+        int Id PK
+        int CustomerId FK
+        string Status
+        decimal TotalAmount
+    }
+    OrderLines {
+        int Id PK
+        int OrderId FK
+        int ProductId FK
+        int Quantity
+        decimal UnitPrice
+    }
+    Invoices {
+        int Id PK
+        int CustomerId FK
+        int OrderId FK "nullable, filtered UK"
+        string Status
+        decimal TotalAmount
+    }
+    InvoiceLines {
+        int Id PK
+        int InvoiceId FK
+        int Quantity
+        decimal UnitPrice
+        decimal TaxRate
+    }
+    Suppliers {
+        int Id PK
+        string CompanyName
+        string Email UK
+    }
+    PurchaseOrders {
+        int Id PK
+        int SupplierId FK
+        int ApprovedByUserId FK "nullable"
+        int ReceivedByUserId FK "nullable"
+        string Status
+        decimal TotalAmount
+    }
+    PurchaseOrderLines {
+        int Id PK
+        int PurchaseOrderId FK
+        int ProductId FK
+        int Quantity
+        decimal UnitCost
+    }
+    WebhookEndpoints {
+        int Id PK
+        string Url
+        string EventTypesJson
+        string EncryptedSecret
+        bool IsEnabled
+        int ConsecutiveFailures
+    }
+    WebhookDeliveries {
+        int Id PK
+        int WebhookEndpointId FK
+        string EventId UK
+        string EventType
+        string Status
+        int AttemptCount
+        datetime NextAttemptAt
+    }
+
     Users ||--o{ UserRoles : "has"
     Roles ||--o{ UserRoles : "granted via"
     Users ||--o{ RefreshTokens : "owns"
     Users ||--o{ Notifications : "receives"
     Users |o--o| Employees : "linked to"
-    Users |o--o{ PurchaseOrders : "approves / receives"
+    Users |o--o{ PurchaseOrders : "approves"
+    Users |o--o{ PurchaseOrders : "receives"
     Departments ||--o{ Employees : "employs"
     Categories ||--o{ Products : "groups"
     Customers ||--o{ Orders : "places"
@@ -91,14 +223,6 @@ erDiagram
     PurchaseOrders ||--o{ PurchaseOrderLines : "contains"
     Products ||--o{ PurchaseOrderLines : "bought in"
     WebhookEndpoints ||--o{ WebhookDeliveries : "dispatches"
-    AuditLogs {
-        long Id PK
-        datetime TimestampUtc
-        string Actor
-        string Action
-        string EntityType
-        string EntityId
-    }
 ```
 
 ---
